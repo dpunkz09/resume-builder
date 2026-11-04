@@ -5,9 +5,10 @@ import { FileText } from "lucide-react";
 
 type ExportButtonProps = {
   resumeId: string;
+  onBeforeExport?: () => Promise<void>;
 };
 
-export function ExportButton({ resumeId }: ExportButtonProps) {
+export function ExportButton({ resumeId, onBeforeExport }: ExportButtonProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,12 +17,19 @@ export function ExportButton({ resumeId }: ExportButtonProps) {
     setError(null);
 
     try {
+      if (onBeforeExport) {
+        await onBeforeExport();
+      }
+
       const endpoint = `/api/resumes/${resumeId}/export`;
       const response = await fetch(endpoint);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Export failed' }));
-        throw new Error(errorData.error || errorData.details || "Export failed");
+        const errorMsg = errorData.details 
+          ? `${errorData.error}: ${errorData.details}` 
+          : errorData.error || "Export failed";
+        throw new Error(errorMsg);
       }
 
       // Extract filename from Content-Disposition header
@@ -46,7 +54,8 @@ export function ExportButton({ resumeId }: ExportButtonProps) {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (err) {
-      setError("Failed to export PDF. Please try again.");
+      const errorMessage = err instanceof Error ? err.message : "Failed to export PDF. Please try again.";
+      setError(errorMessage);
       console.error("Export error:", err);
     } finally {
       setIsExporting(false);
@@ -74,9 +83,9 @@ export function ExportButton({ resumeId }: ExportButtonProps) {
       </button>
 
       {error && (
-        <p className="absolute top-full mt-2 text-sm text-red-600 whitespace-nowrap">
-          {error}
-        </p>
+        <div className="absolute top-full mt-2 max-w-md p-3 bg-red-50 border border-red-200 rounded-lg shadow-sm">
+          <p className="text-sm text-red-800 leading-relaxed">{error}</p>
+        </div>
       )}
     </div>
   );

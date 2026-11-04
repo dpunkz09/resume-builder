@@ -107,7 +107,7 @@ export const resumes = pgTable(
         fontSize: string;
         spacing: string;
         margins: string;
-        pageSize: "a4" | "letter";
+        pageSize: "a4" | "letter" | "folio";
       }>()
       .notNull()
       .default(

@@ -202,6 +202,9 @@ export async function updateResumeContent(resumeId: string, content: unknown) {
       return { error: "Resume not found" };
     }
 
+    revalidatePath(`/resumes/${resumeId}/edit`);
+    revalidatePath(`/print/${resumeId}`);
+    revalidatePath(`/resumes/${resumeId}/preview`);
     return { success: true };
   } catch (_error) {
     return { error: "Failed to update resume" };
@@ -235,6 +238,8 @@ export async function updateResumeTemplate(
     }
 
     revalidatePath(`/resumes/${resumeId}/edit`);
+    revalidatePath(`/print/${resumeId}`);
+    revalidatePath(`/resumes/${resumeId}/preview`);
     return { success: true };
   } catch (_error) {
     return { error: "Failed to update template" };

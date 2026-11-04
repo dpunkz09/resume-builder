@@ -225,6 +225,22 @@ export function ResumeEditor({ resume, userPlan, onContentChange, currentContent
     setTheme((prev) => ({ ...prev, ...updates }));
   }, []);
 
+  // Save current state immediately before export so changes (like paper size) are captured
+  const handleBeforeExport = useCallback(async () => {
+    try {
+      const validatedTheme = ThemeSchema.parse(theme);
+      await updateResumeTemplate(resume.id, templateId, validatedTheme);
+    } catch (_err) {
+      // Ignore validation errors
+    }
+    try {
+      const validatedContent = ResumeContentSchema.parse(content);
+      await updateResumeContent(resume.id, validatedContent);
+    } catch (_err) {
+      // Ignore validation errors
+    }
+  }, [content, theme, templateId, resume.id]);
+
   // Resizable panel handlers - optimized version
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -326,7 +342,7 @@ export function ResumeEditor({ resume, userPlan, onContentChange, currentContent
           </div>
 
           {/* Export Button */}
-          <ExportButton resumeId={resume.id} />
+          <ExportButton resumeId={resume.id} onBeforeExport={handleBeforeExport} />
 
           {/* Toggle Sidebar Button - Desktop Only */}
           <button

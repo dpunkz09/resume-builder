@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { subscriptions, resumes } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ resumeId: string }> }
@@ -41,7 +43,10 @@ export async function GET(
     const result = await exportResumeToPDF(resumeId, userPlan === "free");
 
     if (result.error || !result.pdf) {
-      return NextResponse.json({ error: result.error || "Export failed" }, { status: 400 });
+      return NextResponse.json({ 
+        error: result.error || "Export failed",
+        details: result.details 
+      }, { status: 400 });
     }
 
     // Create filename from resume title, sanitize for filesystem

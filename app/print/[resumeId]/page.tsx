@@ -2,8 +2,12 @@ import { db } from "@/db";
 import { resumes } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { getTemplateComponent } from "@/lib/templates";
 import { ResumeContent, Theme } from "@/types";
+import { ResumePreview } from "@/components/preview/resume-preview";
+import { PAGE_SIZES } from "@/lib/page-sizes";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type PrintPageProps = {
   params: Promise<{ resumeId: string }>;
@@ -27,89 +31,57 @@ export default async function PrintPage({ params, searchParams }: PrintPageProps
   }
 
   const content = resume.content as ResumeContent;
-  const theme = resume.theme as Theme;
-  const TemplateComponent = getTemplateComponent(resume.templateId);
+  const theme = (resume.theme || {}) as Theme;
+  const pageSizeKey = (theme.pageSize as keyof typeof PAGE_SIZES) || "a4";
+  const size = PAGE_SIZES[pageSizeKey] ?? PAGE_SIZES.a4;
 
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>{resume.title} - Resume</title>
-
-        {/* Tailwind CDN - must load synchronously for Playwright */}
-        <script src="https://cdn.tailwindcss.com"></script>
-
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `
-              @page {
-                size: ${theme.pageSize === "a4" ? "A4" : theme.pageSize === "folio" ? "8.5in 13in" : "letter"};
-                margin: ${
-                  theme.margins === "narrow"
-                    ? "0.5in"
-                    : theme.margins === "wide"
-                      ? "1.25in"
-                      : "0.75in"
-                };
-              }
-              
-              * {
-                margin: 0;
-                padding: 0;
-                box-sizing: border-box;
-              }
-              
-              html, body {
-                margin: 0;
-                padding: 0;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-                color-adjust: exact !important;
-              }
-              
-              /* Preserve colors in PDF */
-              * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-                color-adjust: exact !important;
-              }
-              
-              /* Prevent page breaks inside important elements */}
-              .break-inside-avoid,
-              .break-inside-avoid-page {
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-              }
-              
-              /* Ensure backgrounds are printed */
-              div, section, header, footer {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-              }
-              
-              /* List styling */
-              ul {
-                list-style-position: outside;
-              }
-              
-              li {
-                page-break-inside: avoid;
-              }
-              
-              /* Remove container padding since @page margins handle spacing */
-              .resume-container {
-                padding: 0;
-              }
-            `,
-          }}
-        />
-      </head>
-      <body>
-        <div className="resume-container">
-          <TemplateComponent content={content} theme={theme} />
-        </div>
-      </body>
-    </html>
+    <div className="print-root">
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            @page {
+              size: ${size.widthStr} ${size.heightStr};
+              margin: 0;
+            }
+            
+            /* Only reset the document root, not all elements */
+            html, body, #__next, .print-root {
+              margin: 0 !important;
+              padding: 0 !important;
+              background: white !important;
+              min-height: auto !important;
+            }
+            
+            html, body {
+              width: ${size.width}px !important;
+            }
+            
+            /* Ensure colors print correctly */
+            * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              box-sizing: border-box;
+            }
+            
+            /* Page break rules */
+            .page-sheet {
+              page-break-after: always;
+              break-after: page;
+            }
+            .page-sheet:last-child {
+              page-break-after: avoid;
+              break-after: avoid;
+            }
+          `,
+        }}
+      />
+      <ResumePreview
+        content={content}
+        theme={theme}
+        templateId={resume.templateId}
+        isPrint={true}
+      />
+    </div>
   );
 }
