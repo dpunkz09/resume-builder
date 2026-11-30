@@ -15,21 +15,26 @@ type Section = ResumeContent["sections"][number];
  * This design is FULL-BLEED (the sidebar colour and navy banner run to the
  * page edges), so the preview/export should render it with 0 page margin.
  *
- * Proportions: every size is in `em`; 1em = 1/75 of the page width (≈10.6px on
- * A4), so the whole layout scales together with page size.
+ * Proportions: every size is in `em`; 1em = 1/68 of the page width (9pt on
+ * folio; 1/73 on the shorter letter paper), so the whole layout scales together with page size.
+ *
+ * Columns: the narrow sidebar holds short lists (contact, skills, languages);
+ * everything with dates or sentences goes in the wide main column.
  */
 
 // ── Palette ────────────────────────────────────────────────────────────────
 const NAVY = "#2b3752";
 const SIDEBAR_BG = "#e4eaf4";
-const MUTED = "#5b6579";
+const MUTED = "#4a5368";
 const BODY = "#2f3748";
 
 // Page height / width, used so the sidebar colour fills a whole sheet.
 const PAGE_RATIO = { a4: 297 / 210, letter: 11 / 8.5, folio: 13 / 8.5 } as const;
 
 // Sections that live in the main (right) column; everything else is in the sidebar.
-const MAIN_COLUMN = new Set(["experience", "projects", "references"]);
+const MAIN_COLUMN = new Set(["experience", "education", "certifications", "projects", "references"]);
+
+const SIDEBAR_WIDTH = "22.5em";
 
 const DEFAULT_TITLES: Record<string, string> = {
   experience: "Work Experience",
@@ -79,14 +84,14 @@ const year = (d?: unknown) => {
 const range = (item: { startDate?: unknown; endDate?: unknown; current?: boolean }) => {
   const start = year(item.startDate);
   const end = item.current ? "Present" : year(item.endDate);
-  return [start, end].filter(Boolean).join(" - ");
+  return [start, end].filter(Boolean).join(" – ");
 };
 
 // Proficiency text -> 1..5 dots
 const proficiencyLevel = (p?: string): number => {
   const s = (p ?? "").toLowerCase();
   if (/native|mother|bilingual/.test(s)) return 5;
-  if (/fluent|proficient|advanced|c1|c2/.test(s)) return 4;
+  if (/fluent|proficient|professional|advanced|c1|c2/.test(s)) return 4;
   if (/intermediate|conversational|b1|b2/.test(s)) return 3;
   if (/basic|beginner|elementary|a1|a2/.test(s)) return 2;
   return s ? 3 : 0;
@@ -119,7 +124,8 @@ function ContactRow({
   breakAll?: boolean;
   children: ReactNode;
 }) {
-  const text = <span className={breakAll ? "break-all" : "break-words"}>{children}</span>;
+  // `breakAll`: long unbroken strings (email, URL) may wrap anywhere, but only if they must
+  const text = <span className="min-w-0" style={{ overflowWrap: breakAll ? "anywhere" : "break-word" }}>{children}</span>;
   return (
     <div className="flex min-w-0 items-start" style={{ gap: "0.9em" }}>
       <Icon name={icon} />
@@ -140,13 +146,13 @@ function SectionTitle({ children, size }: { children: ReactNode; size: "side" | 
       className="break-after-avoid"
       style={{
         borderBottom: `0.12em solid ${NAVY}`,
-        paddingBottom: "0.6em",
-        marginBottom: size === "side" ? "1.3em" : "1.2em",
+        paddingBottom: "0.4em",
+        marginBottom: "0.9em",
       }}
     >
       <h3
         className="font-bold uppercase leading-tight"
-        style={{ color: NAVY, fontSize: size === "side" ? "1.2em" : "1.3em", letterSpacing: "0.3em" }}
+        style={{ color: NAVY, fontSize: size === "side" ? "1.2em" : "1.3em", letterSpacing: "0.18em" }}
       >
         {children}
       </h3>
@@ -155,21 +161,21 @@ function SectionTitle({ children, size }: { children: ReactNode; size: "side" | 
 }
 
 // Plain bullet list with small round bullets
-function DotList({ lines, justify }: { lines: ReactNode[]; justify?: boolean }) {
+function DotList({ lines }: { lines: ReactNode[] }) {
   if (!lines.length) return null;
   return (
     <ul>
       {lines.map((line, i) => (
         <li
           key={i}
-          className={`relative break-inside-avoid ${justify ? "text-justify" : ""}`}
-          style={{ paddingLeft: "1.6em", marginBottom: "0.35em" }}
+          className="relative break-inside-avoid"
+          style={{ paddingLeft: "1.25em", marginBottom: "0.2em" }}
         >
           <span
             aria-hidden
             className="absolute rounded-full"
             style={{
-              left: "0.4em",
+              left: "0.2em",
               top: "calc(var(--lh) * 0.5em - 0.17em)",
               width: "0.34em",
               height: "0.34em",
@@ -190,8 +196,8 @@ function Details({ item }: { item: { description?: string; highlights?: string[]
   if (highlights.length > 0) {
     return (
       <>
-        {description && <p className="text-justify" style={{ marginBottom: "0.5em" }}>{description}</p>}
-        <DotList lines={highlights} justify />
+        {description && <p style={{ marginBottom: "0.4em" }}>{description}</p>}
+        <DotList lines={highlights} />
       </>
     );
   }
@@ -199,10 +205,10 @@ function Details({ item }: { item: { description?: string; highlights?: string[]
   const lines = description
     ? description
         .split("\n")
-        .map((l) => l.trim())
+        .map((l) => l.replace(/^\s*[•*-]\s+/, "").trim()) // avoid double bullets
         .filter(Boolean)
     : [];
-  return <DotList lines={lines} justify />;
+  return <DotList lines={lines} />;
 }
 
 function LanguageDots({ level }: { level: number }) {
@@ -225,6 +231,22 @@ function LanguageDots({ level }: { level: number }) {
   );
 }
 
+// Title on the left, date on the right; used by experience, education, certifications
+function EntryHeading({ title, date }: { title: ReactNode; date?: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between" style={{ gap: "1em" }}>
+      <p className="min-w-0 break-words font-bold leading-snug" style={{ fontSize: "1.08em", color: NAVY }}>
+        {title}
+      </p>
+      {date && (
+        <p className="shrink-0 uppercase" style={{ fontSize: "0.88em", color: MUTED }}>
+          {date}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // ── Section bodies ─────────────────────────────────────────────────────────
 
 function renderSectionBody(section: Section): ReactNode {
@@ -242,7 +264,7 @@ function renderSectionBody(section: Section): ReactNode {
               <div
                 key={idx}
                 className="relative break-inside-avoid-page"
-                style={{ paddingLeft: "2em", marginBottom: last ? 0 : "2.2em" }}
+                style={{ paddingLeft: "1.8em", marginBottom: last ? 0 : "1.4em" }}
               >
                 {/* line segment (runs through the gap to the next node) */}
                 <span
@@ -251,7 +273,7 @@ function renderSectionBody(section: Section): ReactNode {
                   style={{
                     left: "0.3em",
                     top: "0.45em",
-                    bottom: last ? "0.2em" : "-2.2em",
+                    bottom: last ? "0.2em" : "-1.85em",
                     width: "0.1em",
                     backgroundColor: NAVY,
                   }}
@@ -269,15 +291,8 @@ function renderSectionBody(section: Section): ReactNode {
                     backgroundColor: "#fff",
                   }}
                 />
-                <div className="flex items-baseline justify-between" style={{ gap: "1em" }}>
-                  <p className="min-w-0 break-words font-bold" style={{ fontSize: "1.15em", color: NAVY }}>
-                    {item.company || "Company"}
-                  </p>
-                  <p className="shrink-0 uppercase" style={{ fontSize: "0.9em", color: MUTED }}>
-                    {range(item)}
-                  </p>
-                </div>
-                <p style={{ marginBottom: "0.7em", color: BODY }}>
+                <EntryHeading title={item.company || "Company"} date={range(item)} />
+                <p className="italic" style={{ marginBottom: "0.4em", color: MUTED }}>
                   {[item.position || "Position", item.location].filter(Boolean).join(" · ")}
                 </p>
                 <Details item={item} />
@@ -289,7 +304,7 @@ function renderSectionBody(section: Section): ReactNode {
 
     case "projects":
       return (
-        <div className="grid grid-cols-2 items-start" style={{ columnGap: "2em", rowGap: "1.8em" }}>
+        <div className="grid grid-cols-2 items-start" style={{ columnGap: "2em", rowGap: "1.2em" }}>
           {items.map((item, idx) => (
             <div key={idx} className="min-w-0 break-inside-avoid-page">
               <p className="break-words font-bold" style={{ fontSize: "1.15em", color: NAVY }}>
@@ -306,7 +321,7 @@ function renderSectionBody(section: Section): ReactNode {
 
     case "references":
       return (
-        <div className="grid grid-cols-2" style={{ columnGap: "2em", rowGap: "1.4em" }}>
+        <div className="grid grid-cols-2" style={{ columnGap: "2em", rowGap: "1em" }}>
           {items.map((item, idx) => (
             <div key={idx} className="min-w-0 break-inside-avoid-page">
               <p className="font-bold" style={{ fontSize: "1.15em", color: NAVY }}>
@@ -337,23 +352,30 @@ function renderSectionBody(section: Section): ReactNode {
 
     case "education":
       return (
-        <div style={{ display: "grid", rowGap: "1.5em" }}>
-          {items.map((item, idx) => (
-            <div key={idx} className="break-inside-avoid-page" style={{ color: MUTED }}>
-              {range(item) && (
-                <p className="font-bold" style={{ color: BODY }}>
-                  {range(item)}
-                </p>
-              )}
-              <p className="font-bold uppercase" style={{ fontSize: "0.92em", marginBottom: "0.2em" }}>
-                {item.institution || "University"}
-              </p>
-              <p>{[item.degree, item.field].filter(Boolean).join(" in ") || "Degree"}</p>
-              {item.location && <p>{item.location}</p>}
-              {item.gpa && <p>GPA: {item.gpa}</p>}
-              {item.description && <p style={{ marginTop: "0.4em" }}>{item.description}</p>}
-            </div>
-          ))}
+        <div style={{ display: "grid", rowGap: "1em" }}>
+          {items.map((item, idx) => {
+            // A year typed into the school name ("School | 2026") moves to the date column
+            const typed = !range(item) ? String(item.institution ?? "").match(/^(.*?)\s*\|\s*((?:19|20)\d{2})\s*$/) : null;
+            return (
+              <div key={idx} className="break-inside-avoid-page">
+                <EntryHeading
+                  title={(typed ? typed[1] : item.institution) || "University"}
+                  date={typed ? typed[2] : range(item)}
+                />
+                <p>{[item.degree, item.field].filter(Boolean).join(" in ") || "Degree"}</p>
+                {(item.location || item.gpa) && (
+                  <p style={{ color: MUTED }}>
+                    {[item.location, item.gpa && `GPA: ${item.gpa}`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                {item.description && (
+                  <p className="italic" style={{ color: MUTED }}>
+                    {item.description}
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
       );
 
@@ -362,7 +384,7 @@ function renderSectionBody(section: Section): ReactNode {
       return (
         <div style={{ color: MUTED }}>
           {items.map((item, idx) => (
-            <div key={idx} className="break-inside-avoid" style={{ marginBottom: grouped ? "0.9em" : 0 }}>
+            <div key={idx} className="break-inside-avoid" style={{ marginBottom: grouped ? "0.7em" : 0 }}>
               {grouped && item.category && (
                 <p className="font-bold" style={{ color: BODY, marginBottom: "0.3em" }}>
                   {item.category}
@@ -377,17 +399,10 @@ function renderSectionBody(section: Section): ReactNode {
 
     case "languages":
       return (
-        <div style={{ display: "grid", rowGap: "0.55em", color: MUTED }}>
+        <div style={{ display: "grid", rowGap: "0.45em", color: MUTED }}>
           {items.map((item, idx) => (
             <div key={idx} className="flex items-center justify-between break-inside-avoid" style={{ gap: "0.8em" }}>
-              <span className="relative" style={{ paddingLeft: "1.6em" }}>
-                <span
-                  aria-hidden
-                  className="absolute rounded-full"
-                  style={{ left: "0.4em", top: "0.55em", width: "0.34em", height: "0.34em", backgroundColor: NAVY }}
-                />
-                {item.language}
-              </span>
+              <span className="min-w-0 break-words">{item.language}</span>
               <LanguageDots level={proficiencyLevel(item.proficiency)} />
             </div>
           ))}
@@ -396,25 +411,19 @@ function renderSectionBody(section: Section): ReactNode {
 
     case "certifications":
       return (
-        <div style={{ color: MUTED }}>
-          <DotList
-            lines={items.map((item) => (
-              <>
-                <span style={{ color: BODY }} className="font-bold">
-                  {item.name || "Certification"}
-                </span>
-                {(item.issuer || item.date) && (
-                  <span className="block">{[item.issuer, item.date].filter(Boolean).join(" · ")}</span>
-                )}
-                {item.expiryDate && <span className="block">Expires: {item.expiryDate}</span>}
-                {item.url && (
-                  <span className="block break-all">
-                    {item.url.startsWith("http") ? item.url : `https://${item.url}`}
-                  </span>
-                )}
-              </>
-            ))}
-          />
+        <div style={{ display: "grid", rowGap: "0.8em" }}>
+          {items.map((item, idx) => (
+            <div key={idx} className="break-inside-avoid-page">
+              <EntryHeading title={item.name || "Certification"} date={item.date} />
+              {item.issuer && <p style={{ color: MUTED }}>{item.issuer}</p>}
+              {item.expiryDate && <p style={{ color: MUTED }}>Expires: {item.expiryDate}</p>}
+              {item.url && (
+                <p className="break-all" style={{ color: MUTED }}>
+                  {item.url.startsWith("http") ? item.url : `https://${item.url}`}
+                </p>
+              )}
+            </div>
+          ))}
         </div>
       );
 
@@ -443,9 +452,13 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
   const sideSections = visible.filter((s) => !MAIN_COLUMN.has(s.type as string));
   const mainSections = visible.filter((s) => MAIN_COLUMN.has(s.type as string));
 
-  const lineHeight = theme.spacing === "compact" ? 1.3 : theme.spacing === "relaxed" ? 1.6 : 1.45;
-  const sizeScale = theme.fontSize === "small" ? 0.925 : theme.fontSize === "large" ? 1.075 : 1;
-  const fontSize = `calc(100cqw / 75 * ${sizeScale})`;
+  const lineHeight = theme.spacing === "compact" ? 1.28 : theme.spacing === "relaxed" ? 1.55 : 1.4;
+  // Extra breathing room between sections follows the same setting
+  const sectionGap = theme.spacing === "compact" ? "1.4em" : theme.spacing === "relaxed" ? "2.2em" : "1.7em";
+  const sizeScale = theme.fontSize === "small" ? 0.925 : theme.fontSize === "large" ? 1.05 : 1;
+  // Letter paper is much shorter than folio/A4, so its type is slightly smaller
+  const emPerPage = theme.pageSize === "letter" ? 73 : 68;
+  const fontSize = `calc(100cqw / ${emPerPage} * ${sizeScale})`;
 
   // Keep the sidebar colour running to the bottom of a single sheet.
   const ratio = PAGE_RATIO[(theme.pageSize as keyof typeof PAGE_RATIO) || "a4"] ?? PAGE_RATIO.a4;
@@ -464,7 +477,7 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
     if (!section.items?.length) return null;
 
     return (
-      <section key={section.id} style={{ marginBottom: area === "side" ? "2.6em" : "2.4em" }}>
+      <section key={section.id} style={{ marginBottom: sectionGap }}>
         <SectionTitle size={area}>{title}</SectionTitle>
         {renderSectionBody(section)}
       </section>
@@ -474,11 +487,18 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
   return (
     // Container so `cqw` resolves to the full page width
     <div style={{ containerType: "inline-size", width: "100%" }}>
+      {/* If the export adds margins or uses shorter paper, cap the sheet at the printable
+          height so the sidebar fill cannot spill a sliver onto a second page. */}
+      <style>{`@media print { .corporate-sheet { min-height: min(var(--sheet-h), 100vh) !important; } }`}</style>
       <div
-        className="box-border flex w-full items-stretch bg-white"
+        className="corporate-sheet box-border flex w-full items-stretch bg-white"
         style={
           {
             minHeight,
+            "--sheet-h": minHeight,
+            // Without these, browsers drop the sidebar and banner colours when printing
+            printColorAdjust: "exact",
+            WebkitPrintColorAdjust: "exact",
             color: BODY,
             fontFamily:
               theme.font === "times"
@@ -497,12 +517,18 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
         {/* ───────── Sidebar ───────── */}
         <aside
           className="shrink-0 box-border"
-          style={{ width: "24em", backgroundColor: SIDEBAR_BG, padding: "3em 2.6em 2em" }}
+          style={{ width: SIDEBAR_WIDTH, backgroundColor: SIDEBAR_BG, padding: "2.4em 2.2em 2em" }}
         >
           {/* Round photo */}
           <div
             className="mx-auto flex items-center justify-center overflow-hidden rounded-full"
-            style={{ width: "16em", height: "16em", marginBottom: "3.2em", backgroundColor: "#cfd8e8" }}
+            style={{
+              width: "14em",
+              height: "14em",
+              marginBottom: "2.2em",
+              backgroundColor: "#cfd8e8",
+              border: "0.35em solid #fff",
+            }}
           >
             {basics.photo ? (
               <img src={basics.photo} alt={basics.fullName || "Profile"} className="h-full w-full object-cover" />
@@ -516,9 +542,9 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
           </div>
 
           {/* Contact */}
-          <section style={{ marginBottom: "2.6em" }}>
+          <section style={{ marginBottom: sectionGap }}>
             <SectionTitle size="side">Contact</SectionTitle>
-            <div style={{ display: "grid", rowGap: "1em", color: MUTED }}>
+            <div style={{ display: "grid", rowGap: "0.7em", color: MUTED }}>
               {basics.phone && <ContactRow icon="phone">{basics.phone}</ContactRow>}
               {basics.email && (
                 <ContactRow icon="mail" breakAll>
@@ -547,7 +573,9 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
                       mask: `url(${getIconPath(link.label)}) no-repeat center / contain`,
                     }}
                   />
-                  <span className="min-w-0 break-all">{extractUsername(link.url)}</span>
+                  <span className="min-w-0" style={{ overflowWrap: "anywhere" }}>
+                    {extractUsername(link.url)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -559,16 +587,17 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
         {/* ───────── Main column ───────── */}
         <div className="min-w-0 flex-1">
           {/* Navy banner with outlined name box */}
-          <header style={{ backgroundColor: NAVY, padding: "2.4em" }}>
+          <header style={{ backgroundColor: NAVY, padding: "2em 2.4em" }}>
             <div
               className="text-center"
-              style={{ border: "0.1em solid rgba(255,255,255,0.85)", padding: "2.6em 1.5em 2.4em" }}
+              style={{ border: "0.1em solid rgba(255,255,255,0.85)", padding: "2.4em 1.5em" }}
             >
               <h1
                 className="font-medium uppercase leading-[1.15] text-white"
                 style={{
                   fontSize: "3.3em",
-                  letterSpacing: "0.12em",
+                  letterSpacing: "0.1em",
+                  textWrap: "balance",
                   fontFamily: "Oswald, 'Bebas Neue', 'Arial Narrow', Inter, sans-serif",
                 }}
               >
@@ -581,7 +610,7 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
                     color: "rgba(255,255,255,0.9)",
                     fontSize: "1.1em",
                     letterSpacing: "0.32em",
-                    marginTop: "1.4em",
+                    marginTop: "0.9em",
                   }}
                 >
                   {basics.headline}
@@ -590,11 +619,11 @@ export function CorporateTemplate({ content, theme }: CorporateTemplateProps) {
             </div>
           </header>
 
-          <div style={{ padding: "3em 2.6em 2.4em" }}>
+          <div style={{ padding: "2em 2.4em" }}>
             {summary && (
-              <section style={{ marginBottom: "2.6em" }}>
+              <section style={{ marginBottom: sectionGap }}>
                 <SectionTitle size="main">Profile</SectionTitle>
-                <p className="text-justify">{summary}</p>
+                <p>{summary}</p>
               </section>
             )}
 
