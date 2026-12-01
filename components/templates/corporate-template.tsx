@@ -75,15 +75,12 @@ const extractUsername = (url: string): string => {
   return parts.length > 1 ? parts.slice(1).join("/").replace(/^@/, "") : cleaned;
 };
 
-const year = (d?: unknown) => {
-  if (!d) return "";
-  const s = String(d);
-  return s.match(/\b(?:19|20)\d{2}\b/)?.[0] ?? s;
-};
+// Dates are shown exactly as the user typed them (no reformatting or shortening)
+const asTyped = (d?: unknown) => (d ? String(d).trim() : "");
 
 const range = (item: { startDate?: unknown; endDate?: unknown; current?: boolean }) => {
-  const start = year(item.startDate);
-  const end = item.current ? "Present" : year(item.endDate);
+  const start = asTyped(item.startDate);
+  const end = item.current ? "Present" : asTyped(item.endDate);
   return [start, end].filter(Boolean).join(" – ");
 };
 
@@ -239,7 +236,7 @@ function EntryHeading({ title, date }: { title: ReactNode; date?: ReactNode }) {
         {title}
       </p>
       {date && (
-        <p className="shrink-0 uppercase" style={{ fontSize: "0.88em", color: MUTED }}>
+        <p className="shrink-0 break-words text-right" style={{ maxWidth: "45%", fontSize: "0.88em", color: MUTED }}>
           {date}
         </p>
       )}
@@ -310,8 +307,8 @@ function renderSectionBody(section: Section): ReactNode {
               <p className="break-words font-bold" style={{ fontSize: "1.15em", color: NAVY }}>
                 {item.name || "Project Name"}
               </p>
-              <p className="uppercase" style={{ fontSize: "0.9em", color: MUTED, marginBottom: "0.6em" }}>
-                {[year(item.startDate || item.endDate), item.organization].filter(Boolean).join(" · ")}
+              <p style={{ fontSize: "0.9em", color: MUTED, marginBottom: "0.6em" }}>
+                {[range(item), item.organization].filter(Boolean).join(" · ")}
               </p>
               <Details item={item} />
             </div>
@@ -354,8 +351,8 @@ function renderSectionBody(section: Section): ReactNode {
       return (
         <div style={{ display: "grid", rowGap: "1em" }}>
           {items.map((item, idx) => {
-            // A year typed into the school name ("School | 2026") moves to the date column
-            const typed = !range(item) ? String(item.institution ?? "").match(/^(.*?)\s*\|\s*((?:19|20)\d{2})\s*$/) : null;
+            // A date typed into the school name ("School | June 2026") moves to the date column
+            const typed = !range(item) ? String(item.institution ?? "").match(/^(.*?)\s*\|\s*([^|]*\b(?:19|20)\d{2}\b[^|]*?)\s*$/) : null;
             return (
               <div key={idx} className="break-inside-avoid-page">
                 <EntryHeading
