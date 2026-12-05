@@ -168,7 +168,7 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
         
         {basics.photo ? (
           <div className="flex items-start gap-4">
-            <div className="relative h-32 w-32 overflow-hidden rounded-lg border-2 border-gray-300 bg-gray-50">
+            <div className="relative h-20 w-20 shrink-0 sm:h-32 sm:w-32 overflow-hidden rounded-lg border-2 border-gray-300 bg-gray-50">
               <Image
                 src={basics.photo}
                 alt="Profile photo"
@@ -213,7 +213,7 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="flex h-32 w-32 items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400 hover:border-gray-400 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex h-20 w-20 shrink-0 sm:h-32 sm:w-32 items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400 hover:border-gray-400 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isUploading ? (
                   <Loader2 className="h-8 w-8 animate-spin" />
@@ -285,7 +285,7 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700">Email</label>
           <input
@@ -309,7 +309,7 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700">Location</label>
           <input
@@ -338,7 +338,7 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
         <label className="block text-sm font-medium text-gray-700 mb-3">Social Links</label>
         
         {/* Platform icons grid */}
-        <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="grid grid-cols-3 xs:grid-cols-4 gap-2 mb-4">
           {SOCIAL_PLATFORMS.map((platform) => {
             const existingLink = basics.links.find((link: any) => link.platform === platform.id);
             const isActive = !!existingLink;
@@ -429,7 +429,7 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
                       </div>
                       {link.url && link.url !== platform.baseUrl && (
                         <p className="mt-1 text-xs text-gray-500">
-                          Full URL: <span className="font-mono">{link.url}</span>
+                          Full URL: <span className="break-all font-mono">{link.url}</span>
                         </p>
                       )}
                     </div>

@@ -99,7 +99,7 @@ export function ReferencesEditor({ items, onChange }: ReferencesEditorProps) {
             {/* Item Form */}
             {isExpanded && (
               <div className="space-y-3 border-t border-gray-200 p-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="col-span-2">
                     <label className="mb-1 block text-sm font-medium text-gray-700">
                       Full Name *

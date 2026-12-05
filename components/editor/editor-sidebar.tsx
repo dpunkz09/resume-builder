@@ -40,11 +40,12 @@ export function EditorSidebar({
   const [activeTab, setActiveTab] = useState<TabId>('content');
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       {/* Tab Navigation */}
-      <div className="border-b border-zinc-200 bg-white px-6 py-4">
+      <div className="border-b border-zinc-200 bg-white px-3 py-2 sm:px-6 sm:py-4">
         <div className="flex gap-2">
           <button
+            aria-pressed={activeTab === "content"}
             onClick={() => setActiveTab('content')}
             className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
               activeTab === 'content'
@@ -56,6 +57,7 @@ export function EditorSidebar({
             Content
           </button>
           <button
+            aria-pressed={activeTab === "design"}
             onClick={() => setActiveTab('design')}
             className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
               activeTab === 'design'
@@ -70,11 +72,11 @@ export function EditorSidebar({
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-y-auto bg-zinc-50 p-6">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-50 p-3 sm:p-6 max-sm:[&_input:not([type=checkbox]):not([type=color])]:text-base max-sm:[&_textarea]:text-base max-sm:[&_select]:text-base">
         {activeTab === 'content' ? (
           <div className="space-y-6">
             {/* Personal Information */}
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-sm">
               <div className="mb-4 flex items-center gap-2">
                 <div className="rounded-lg bg-zinc-100 p-2">
                   <User className="h-4 w-4 text-zinc-700" />
@@ -90,7 +92,7 @@ export function EditorSidebar({
             </div>
 
             {/* Professional Summary */}
-            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+            <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-sm">
               <div className="mb-4 flex items-center gap-2">
                 <div className="rounded-lg bg-zinc-100 p-2">
                   <Briefcase className="h-4 w-4 text-zinc-700" />

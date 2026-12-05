@@ -11,6 +11,7 @@ export type ResumePreviewProps = {
   theme: Theme;
   templateId?: string;
   isPrint?: boolean;
+  previewScale?: number;
 };
 
 // Re-export for backward compatibility
@@ -119,6 +120,7 @@ export function ResumePreview({
   theme,
   templateId = "classic",
   isPrint = false,
+  previewScale,
 }: ResumePreviewProps) {
   const renderedTemplate = useMemo(
     () => createElement(getTemplateComponent(templateId), { content, theme }),
@@ -237,7 +239,7 @@ export function ResumePreview({
 
   return (
     <div
-      className="flex flex-col items-center bg-gray-100 p-8 min-h-screen"
+      className={previewScale ? "flex w-max min-w-full flex-col items-center bg-gray-100 p-3" : "flex flex-col items-center bg-gray-100 p-8 min-h-screen"}
       data-ready={isReady ? "true" : undefined}
     >
       {/* Page size indicator */}
@@ -263,16 +265,16 @@ export function ResumePreview({
 
       <div className="flex flex-col gap-8 relative">
         {pages.map((page, i) => (
-          <div key={i} className="relative">
-            <div className="absolute -left-16 top-0 text-sm text-gray-400 font-medium">
+          <div key={i} className="relative" style={previewScale ? { width: size.width * previewScale, height: size.height * previewScale, overflow: "hidden" } : undefined}>
+            {!previewScale && <div className="absolute -left-16 top-0 text-sm text-gray-400 font-medium">
               Page {i + 1}
               <div className="w-12 h-px bg-gray-300 mt-2" />
-            </div>
+            </div>}
 
             {/* The sheet of paper */}
             <div
               className="bg-white shadow-2xl relative"
-              style={{ width: size.width, height: size.height, overflow: "hidden" }}
+              style={{ width: size.width, height: size.height, overflow: "hidden", transformOrigin: "top left", transform: previewScale ? `scale(${previewScale})` : undefined }}
             >
               {/* Printable area: identical margins on every page. Its height
                   is trimmed to the page's actual cut so no half-line peeks

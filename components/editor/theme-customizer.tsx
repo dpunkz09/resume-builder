@@ -87,7 +87,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
           <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => onUpdate({ fontSize: "small" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.fontSize === "small"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -97,7 +97,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ fontSize: "medium" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.fontSize === "medium"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -107,7 +107,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ fontSize: "large" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.fontSize === "large"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -124,7 +124,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
           <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => onUpdate({ spacing: "compact" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.spacing === "compact"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -134,7 +134,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ spacing: "normal" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.spacing === "normal"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -144,7 +144,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ spacing: "relaxed" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.spacing === "relaxed"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -161,7 +161,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
           <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => onUpdate({ margins: "narrow" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.margins === "narrow"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -171,7 +171,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ margins: "normal" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.margins === "normal"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -181,7 +181,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ margins: "wide" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.margins === "wide"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -198,7 +198,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
           <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => onUpdate({ pageSize: "a4" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.pageSize === "a4"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -208,7 +208,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ pageSize: "letter" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.pageSize === "letter"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
@@ -218,7 +218,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             </button>
             <button
               onClick={() => onUpdate({ pageSize: "folio" })}
-              className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-all ${
+              className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.pageSize === "folio"
                   ? "bg-zinc-900 text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"

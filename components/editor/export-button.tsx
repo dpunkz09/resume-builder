@@ -67,7 +67,7 @@ export function ExportButton({ resumeId, onBeforeExport }: ExportButtonProps) {
       <button
         onClick={handleExport}
         disabled={isExporting}
-        className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+        className="flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
       >
         {isExporting ? (
           <>
@@ -83,7 +83,7 @@ export function ExportButton({ resumeId, onBeforeExport }: ExportButtonProps) {
       </button>
 
       {error && (
-        <div className="absolute top-full mt-2 max-w-md p-3 bg-red-50 border border-red-200 rounded-lg shadow-sm">
+        <div className="absolute right-0 top-full mt-2 w-64 max-w-[90vw] p-3 bg-red-50 border border-red-200 rounded-lg shadow-sm">
           <p className="text-sm text-red-800 leading-relaxed">{error}</p>
         </div>
       )}
