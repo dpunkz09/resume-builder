@@ -8,46 +8,6 @@ type ExecutiveTemplateProps = {
 
 type Section = ResumeContent["sections"][number];
 
-// Map platform IDs to icon paths
-const getIconPath = (label: string): string => {
-  const labelLower = label.toLowerCase();
-  if (labelLower.includes("linkedin")) return "/social-icons/linkedin.png";
-  if (labelLower.includes("github")) return "/social-icons/github-sign.png";
-  if (labelLower.includes("twitter") || labelLower.includes("x.com")) return "/social-icons/twitter.png";
-  if (labelLower.includes("instagram")) return "/social-icons/instagram.png";
-  if (labelLower.includes("youtube")) return "/social-icons/video.png";
-  if (labelLower.includes("email") || labelLower.includes("gmail")) return "/social-icons/gmail.png";
-  if (labelLower.includes("facebook")) return "/social-icons/facebook.png";
-  return "/social-icons/others.png";
-};
-
-// Extract username from social media URL
-const extractUsername = (url: string): string => {
-  let cleaned = url.replace(/^https?:\/\//, "");
-  cleaned = cleaned.replace(/^www\./, "");
-  const parts = cleaned.split("/");
-  if (parts.length > 1) {
-    return parts.slice(1).join("/").replace(/^@/, "");
-  }
-  return cleaned;
-};
-
-/**
- * Executive resume layout.
- *
- * PROPORTIONS: every size in this file is in `em`, and the root font size is
- * derived from the width of the printable area (1/65 of it, i.e. 10px on A4
- * with normal margins). That means the whole layout scales as one unit with
- * the page size and margin settings instead of keeping fixed pixel sizes that
- * only looked right on one paper size.
- *
- * Page margins come from the preview/export (theme.margins), so the template
- * adds no outer padding of its own.
- *
- * Column plan (in em, content width ≈ 65em):
- *   sidebar 19.5em | gap 2.5em | main 43em   (≈ 30% / 4% / 66%)
- */
-
 // Sections that live in the right column. Everything else goes in the left sidebar.
 const RIGHT_COLUMN = new Set(["experience", "projects", "references"]);
 
@@ -64,7 +24,7 @@ const DEFAULT_TITLES: Record<string, string> = {
 
 // --lh holds the line-height number so the bullet dot can centre itself on the first line.
 const BULLET =
-  "relative pl-[1.75em] text-justify before:absolute before:left-[0.375em] before:top-[calc(var(--lh)*0.5em_-_0.1875em)] before:h-[0.375em] before:w-[0.375em] before:rounded-full before:bg-black before:content-['']";
+  "relative pl-[1.75em] text-left before:absolute before:left-[0.375em] before:top-[calc(var(--lh)*0.5em_-_0.1875em)] before:h-[0.375em] before:w-[0.375em] before:rounded-full before:bg-black before:content-['']";
 
 const ICONS = {
   phone:
@@ -76,18 +36,8 @@ const ICONS = {
   link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
 } as const;
 
-// Pulls a 4-digit year out of any date string; falls back to the raw text instead of "NaN".
-const year = (d?: unknown) => {
-  if (!d) return "";
-  const s = String(d);
-  return s.match(/\b(?:19|20)\d{2}\b/)?.[0] ?? s;
-};
-
-const range = (item: { startDate?: unknown; endDate?: unknown; current?: boolean }) => {
-  const start = year(item.startDate);
-  const end = item.current ? "Present" : year(item.endDate);
-  return [start, end].filter(Boolean).join(" – ");
-};
+const range = (item: { startDate?: string; endDate?: string; current?: boolean }) =>
+  [item.startDate, item.current ? "Present" : item.endDate].filter(Boolean).join(" - ");
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
@@ -181,7 +131,7 @@ function Details({ item }: { item: { description?: string; highlights?: string[]
   if (highlights.length > 0) {
     return (
       <>
-        {description && <p className="mb-[0.5em] text-justify">{description}</p>}
+        {description && <p className="mb-[0.5em] text-left">{description}</p>}
         <BulletList lines={highlights} />
       </>
     );
@@ -198,7 +148,7 @@ function Details({ item }: { item: { description?: string; highlights?: string[]
 
 function renderSectionBody(section: Section): ReactNode {
   const type = section.type as string;
-  const items = section.items as any[];
+  const items = section.items;
 
   switch (type) {
     case "experience":
@@ -221,10 +171,11 @@ function renderSectionBody(section: Section): ReactNode {
         <div className="grid grid-cols-2 items-start gap-x-[2em] gap-y-[2em]">
           {items.map((item, idx) => (
             <div key={idx} className="min-w-0 break-inside-avoid-page">
-              <MetaLine parts={[year(item.startDate || item.endDate), item.organization]} />
+              <MetaLine parts={[range(item), item.organization]} />
               <p className="mb-[0.5em] mt-[0.2em] break-words text-[1.3em] font-bold leading-tight">
                 {item.name || "Project Name"}
               </p>
+              {item.url && <p className="break-all">{item.url}</p>}
               <Details item={item} />
             </div>
           ))}
@@ -263,7 +214,7 @@ function renderSectionBody(section: Section): ReactNode {
               {item.field && <p>{item.field}</p>}
               {item.location && <p>{item.location}</p>}
               {item.gpa && <p>GPA: {item.gpa}</p>}
-              {item.description && <p className="mt-[0.5em] text-justify">{item.description}</p>}
+              {item.description && <p className="mt-[0.5em] text-left">{item.description}</p>}
             </div>
           ))}
         </div>
@@ -273,7 +224,7 @@ function renderSectionBody(section: Section): ReactNode {
       return (
         <div className="space-y-[0.9em]">
           {items.map((item, idx) => (
-            <p key={idx} className="break-inside-avoid text-justify">
+            <p key={idx} className="break-inside-avoid text-left">
               {item.category && <span className="font-bold">{item.category}: </span>}
               {(item.skills ?? []).join(", ")}
             </p>
@@ -322,6 +273,8 @@ function renderSectionBody(section: Section): ReactNode {
           lines={items.map((item) => (
             <>
               {item.title || item.name}
+              {item.subtitle && <span className="block">{item.subtitle}</span>}
+              {item.date && <span className="block">{item.date}</span>}
               {item.description && <span className="block">{item.description}</span>}
             </>
           ))}
@@ -340,9 +293,8 @@ export function ExecutiveTemplate({ content, theme }: ExecutiveTemplateProps) {
   const lineHeight = theme.spacing === "compact" ? 1.3 : theme.spacing === "relaxed" ? 1.6 : 1.42;
   const sizeScale = theme.fontSize === "small" ? 0.925 : theme.fontSize === "large" ? 1.075 : 1;
 
-  // 1em = 1/65 of the printable width (10px on A4 with normal margins), so the
-  // whole design scales with the page instead of using fixed pixel sizes.
-  const fontSize = `calc(100cqw / 65 * ${sizeScale})`;
+  // Scale typography with the printable area while keeping column proportions stable.
+  const fontSize = `calc(100cqw / 54 * ${sizeScale})`;
 
   const renderSection = (section: Section, compact: boolean) => {
     const type = section.type as string;
@@ -363,7 +315,7 @@ export function ExecutiveTemplate({ content, theme }: ExecutiveTemplateProps) {
     // Container so `cqw` above resolves to the printable-area width.
     <div style={{ containerType: "inline-size", width: "100%" }}>
       <div
-        className="box-border flex w-full items-start gap-[2.5em] bg-white text-black"
+        className="[overflow-wrap:anywhere] box-border flex w-full items-start gap-[2.5em] bg-white text-black"
         style={
           {
             fontFamily:
@@ -381,24 +333,12 @@ export function ExecutiveTemplate({ content, theme }: ExecutiveTemplateProps) {
         }
       >
         {/* ───────── Left column (≈30%) ───────── */}
-        <div className="w-[19.5em] shrink-0">
-          {/* Photo: 6:7 portrait */}
-          <div className="mb-[2em] flex aspect-[6/7] w-full items-center justify-center overflow-hidden bg-neutral-100">
-            {basics.photo ? (
+        <div className="w-[29%] min-w-0 shrink-0">
+          {basics.photo && (
+            <div className="mb-[2em] aspect-[6/7] w-full overflow-hidden">
               <img src={basics.photo} alt={basics.fullName || "Profile"} className="h-full w-full object-cover" />
-            ) : basics.fullName ? (
-              <span className="text-[5em] font-bold text-gray-300">
-                {basics.fullName
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </span>
-            ) : (
-              <span className="text-[1.5em] text-gray-400">Photo</span>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Contact */}
           <div className="mb-[3em] space-y-[1em]">
@@ -418,20 +358,10 @@ export function ExecutiveTemplate({ content, theme }: ExecutiveTemplateProps) {
                 {basics.website.replace(/^https?:\/\//, "")}
               </ContactRow>
             )}
-            {(basics.links ?? []).map((link, idx) => (
-              <div key={idx} className="flex min-w-0 items-start gap-[0.75em] text-black">
-                <div
-                  style={{
-                    width: "1.25em",
-                    height: "1.25em",
-                    minWidth: "1.25em",
-                    backgroundColor: "currentColor",
-                    WebkitMask: `url(${getIconPath(link.label)}) no-repeat center / contain`,
-                    mask: `url(${getIconPath(link.label)}) no-repeat center / contain`,
-                  }}
-                />
-                <span className="min-w-0 break-all">{extractUsername(link.url)}</span>
-              </div>
+            {(basics.links ?? []).filter((link) => link.url).map((link, idx) => (
+              <ContactRow key={idx} icon="link" breakAll>
+                {link.url}
+              </ContactRow>
             ))}
           </div>
 
@@ -442,7 +372,7 @@ export function ExecutiveTemplate({ content, theme }: ExecutiveTemplateProps) {
         <div className="min-w-0 flex-1">
           {/* Name + headline: top of the name lines up with the top of the photo */}
           <div className="mb-[3em]">
-            <div className="border-b-2 border-black pb-[1em]">
+            <div className="border-b-2 pb-[1em]" style={{ borderColor: theme.color }}>
               <h1
                 className="font-bold uppercase leading-[1.1] text-black"
                 style={{ fontSize: "3.1em", letterSpacing: "0.01em" }}
@@ -461,7 +391,7 @@ export function ExecutiveTemplate({ content, theme }: ExecutiveTemplateProps) {
           {summary && (
             <section className="mb-[3em]">
               <SectionTitle>Professional Summary</SectionTitle>
-              <p className="text-justify">{summary}</p>
+              <p className="text-left">{summary}</p>
             </section>
           )}
 

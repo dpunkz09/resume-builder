@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ResumeContent, Theme } from "@/types";
 import { getTemplateComponent } from "@/lib/templates";
 import { PAGE_SIZES, MARGINS, PX_PER_IN, PX_PER_MM } from "@/lib/page-sizes";
@@ -59,6 +59,7 @@ function collectBands(root: HTMLElement): Band[] {
  * tall, and is cut at the nearest gap between lines above the hard limit.
  */
 function computePages(root: HTMLElement, pageHeight: number, total: number): PageSlice[] {
+  if (total <= pageHeight + 0.5) return [{ start: 0, end: Math.max(total, 1) }];
   const bands = collectBands(root);
   const pages: PageSlice[] = [];
   const EPS = 0.5;
@@ -96,7 +97,10 @@ export function ResumePreview({
   templateId = "classic",
   isPrint = false,
 }: ResumePreviewProps) {
-  const TemplateComponent = getTemplateComponent(templateId);
+  const renderedTemplate = useMemo(
+    () => createElement(getTemplateComponent(templateId), { content, theme }),
+    [templateId, content, theme]
+  );
 
   const size = PAGE_SIZES[(theme?.pageSize as keyof typeof PAGE_SIZES) || "a4"] ?? PAGE_SIZES.a4;
   const margin = MARGINS[(theme?.margins as keyof typeof MARGINS) || "normal"] ?? MARGINS.normal;
@@ -113,18 +117,12 @@ export function ResumePreview({
 
   useIsomorphicLayoutEffect(() => {
     const el = measureRef.current;
-    if (!el) {
-      console.warn('[ResumePreview] measureRef.current is null');
-      return;
-    }
-
-    console.log('[ResumePreview] Starting layout effect, isPrint:', isPrint);
+    if (!el) return;
+    let active = true;
 
     const update = () => {
-      const scrollHeight = el.scrollHeight;
-      console.log('[ResumePreview] Updating pages, scrollHeight:', scrollHeight, 'contentHeight:', contentHeight);
-      const next = computePages(el, contentHeight, scrollHeight);
-      console.log('[ResumePreview] Computed pages:', next.length);
+      if (!active) return;
+      const next = computePages(el, contentHeight, el.scrollHeight);
       setPages((prev) =>
         prev.length === next.length &&
         prev.every((p, i) => Math.abs(p.start - next[i].start) < 0.5 && Math.abs(p.end - next[i].end) < 0.5)
@@ -132,36 +130,22 @@ export function ResumePreview({
           : next
       );
       setIsReady(true);
-      console.log('[ResumePreview] Set ready to true');
     };
 
-    // Initial update
     update();
-    
-    // Set a timeout fallback to ensure we're ready even if nothing else triggers
-    const fallbackTimeout = setTimeout(() => {
-      if (!isReady) {
-        console.warn('[ResumePreview] Setting ready state via fallback timeout');
-        update();
-      }
-    }, 1000);
-
     const observer = new ResizeObserver(update);
     observer.observe(el);
 
     // Web fonts can change line heights after first paint
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        console.log('[ResumePreview] Fonts ready, updating');
-        update();
-      }).catch(() => {});
+    if (document.fonts?.status === "loading") {
+      void document.fonts.ready.then(update);
     }
 
     return () => {
-      clearTimeout(fallbackTimeout);
+      active = false;
       observer.disconnect();
     };
-  }, [content, theme, templateId, contentWidth, contentHeight, isReady]);
+  }, [content, theme, templateId, contentWidth, contentHeight, isPrint]);
 
   const pageCount = pages.length;
 
@@ -184,7 +168,7 @@ export function ResumePreview({
             width: contentWidth,
           }}
         >
-          <TemplateComponent content={content} theme={theme} />
+          {renderedTemplate}
         </div>
 
         <div className="flex flex-col gap-0 relative">
@@ -218,7 +202,7 @@ export function ResumePreview({
                     transform: `translateY(-${page.start}px)`,
                   }}
                 >
-                  <TemplateComponent content={content} theme={theme} />
+                  {renderedTemplate}
                 </div>
               </div>
             </div>
@@ -251,7 +235,7 @@ export function ResumePreview({
           width: contentWidth,
         }}
       >
-        <TemplateComponent content={content} theme={theme} />
+        {renderedTemplate}
       </div>
 
       <div className="flex flex-col gap-8 relative">
@@ -287,7 +271,7 @@ export function ResumePreview({
                     transform: `translateY(-${page.start}px)`,
                   }}
                 >
-                  <TemplateComponent content={content} theme={theme} />
+                  {renderedTemplate}
                 </div>
               </div>
             </div>
