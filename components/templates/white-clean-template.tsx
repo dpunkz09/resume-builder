@@ -138,7 +138,7 @@ export function WhiteClean({ content, theme }: WhiteCleanProps) {
                 {section.type === "skills" &&
                   section.items.map((item, idx) => (
                     <div key={idx}>
-                      <p className="font-semibold">{item.category}</p>
+                      <p className="break-after-avoid font-semibold">{item.category}</p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {item.skills.map((skill: string, sIdx: number) => (
                           <span

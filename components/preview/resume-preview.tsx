@@ -28,14 +28,18 @@ type PageSlice = { start: number; end: number };
  * image/svg) inside `root`, relative to the top of `root`. A page break must
  * never fall inside one of these bands, otherwise a line gets sliced in half.
  */
-function collectBands(root: HTMLElement): Band[] {
-  const baseTop = root.getBoundingClientRect().top;
+function collectBands(root: HTMLElement) {
+  const bounds = root.getBoundingClientRect();
+  // DOMRects include editor zoom. Page slices and scrollHeight use layout pixels.
+  const width = parseFloat(getComputedStyle(root).width);
+  const scale = bounds.width / width || 1;
   const bands: Band[] = [];
   const range = document.createRange();
+  const localY = (y: number) => (y - bounds.top) / scale;
 
   const push = (r: DOMRect) => {
-    if (r.height < 1) return;
-    bands.push({ top: r.top - baseTop, bottom: r.bottom - baseTop });
+    if (r.height <= 0) return;
+    bands.push({ top: localY(r.top), bottom: localY(r.bottom) });
   };
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -51,37 +55,56 @@ function collectBands(root: HTMLElement): Band[] {
     push(el.getBoundingClientRect());
   });
 
-  return bands;
+  // CSS fragmentation rules do not run inside our translated page slices.
+  // Protect each marked heading (including its background) through the first
+  // visible content line in its following sibling, even inside a list or grid.
+  const headings: Band[] = [];
+  root.querySelectorAll(".break-after-avoid").forEach((heading) => {
+    const next = heading.nextElementSibling;
+    if (!next) return;
+    const rect = heading.getBoundingClientRect();
+    const walker = document.createTreeWalker(next, NodeFilter.SHOW_TEXT);
+    let text: Node | null;
+    while ((text = walker.nextNode())) {
+      if (!text.textContent?.trim()) continue;
+      range.selectNodeContents(text);
+      const firstLine = range.getClientRects()[0];
+      if (!firstLine?.height) continue;
+      headings.push({ top: localY(rect.top), bottom: localY(Math.max(rect.bottom, firstLine.bottom)) });
+      break;
+    }
+  });
+  return { bands, headings };
 }
 
-/**
- * Greedily split the content into pages. Each page is at most `pageHeight`
- * tall, and is cut at the nearest gap between lines above the hard limit.
- */
+// Walk upward through overlapping ranges, including text in adjacent columns.
+function safeCut(bands: Band[], limit: number) {
+  let cut = limit;
+  for (const { top, bottom } of bands) {
+    if (top < cut && cut < bottom) cut = top;
+  }
+  return cut;
+}
+
 function computePages(root: HTMLElement, pageHeight: number, total: number): PageSlice[] {
-  if (total <= pageHeight + 0.5) return [{ start: 0, end: Math.max(total, 1) }];
-  const bands = collectBands(root);
+  if (total <= pageHeight) return [{ start: 0, end: Math.max(total, 1) }];
+  const { bands, headings } = collectBands(root);
+  const descending = (a: Band, b: Band) => b.top - a.top;
+  bands.sort(descending);
+  // Leave room for fractional-pixel rounding during screen and PDF painting.
+  const protectedBands = [...bands, ...headings]
+    .map(({ top, bottom }) => ({ top: top - 0.5, bottom: bottom + 0.5 }))
+    .sort(descending);
   const pages: PageSlice[] = [];
-  const EPS = 0.5;
   let start = 0;
 
-  while (total - start > pageHeight + EPS) {
-    let cut = start + pageHeight;
-
-    // Move the cut up until it no longer slices through any line
-    for (let guard = 0; guard < 2000; guard++) {
-      let moved = false;
-      for (const b of bands) {
-        if (b.top < cut - EPS && b.bottom > cut + EPS) {
-          cut = Math.min(cut, b.top);
-          moved = true;
-        }
-      }
-      if (!moved) break;
-    }
-
-    // Safety net: a single block taller than a page -> hard cut
-    if (cut <= start + 20) cut = start + pageHeight;
+  while (total - start > pageHeight) {
+    const limit = start + pageHeight;
+    let cut = safeCut(protectedBands, limit);
+    // A group taller than a sheet can split between lines. A single oversized
+    // image or uninterrupted band must still advance by one printable page.
+    if (cut <= start) cut = safeCut(bands, limit);
+    if (cut <= start) cut = limit;
 
     pages.push({ start, end: cut });
     start = cut;
@@ -125,7 +148,7 @@ export function ResumePreview({
       const next = computePages(el, contentHeight, el.scrollHeight);
       setPages((prev) =>
         prev.length === next.length &&
-        prev.every((p, i) => Math.abs(p.start - next[i].start) < 0.5 && Math.abs(p.end - next[i].end) < 0.5)
+        prev.every((p, i) => p.start === next[i].start && p.end === next[i].end)
           ? prev
           : next
       );

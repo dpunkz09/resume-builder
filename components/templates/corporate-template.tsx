@@ -383,7 +383,7 @@ function renderSectionBody(section: Section): ReactNode {
           {items.map((item, idx) => (
             <div key={idx} className="break-inside-avoid" style={{ marginBottom: grouped ? "0.7em" : 0 }}>
               {grouped && item.category && (
-                <p className="font-bold" style={{ color: BODY, marginBottom: "0.3em" }}>
+                <p className="break-after-avoid font-bold" style={{ color: BODY, marginBottom: "0.3em" }}>
                   {item.category}
                 </p>
               )}
