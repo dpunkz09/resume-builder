@@ -3,10 +3,10 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { analyzeResume } from "@/lib/ai";
 import { z } from "zod";
-import { ResumeContentSchema } from "@/types";
+import { ResumeDraftSchema } from "@/lib/resume-draft";
 
 const RequestSchema = z.object({
-  content: ResumeContentSchema,
+  content: ResumeDraftSchema,
 });
 
 export async function POST(req: NextRequest) {

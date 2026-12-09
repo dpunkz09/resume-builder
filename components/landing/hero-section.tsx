@@ -1,196 +1,35 @@
 "use client";
-
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
-import { BRAND } from "./brand";
+import { ArrowRight, CheckCircle2, FileText, Sparkles, ShieldCheck, Download, LayoutTemplate } from "lucide-react";
+import { TemplateThumbnail } from "@/components/preview/template-thumbnail";
+import { getTemplate } from "@/lib/templates";
+import { SAMPLE_CONTENT } from "@/lib/sample-resume";
 
-const ORIGINAL = "Responsible for managing the team's customer support tickets.";
-const IMPROVED =
-  "Cut first-response time by 32% by rebuilding the ticket triage queue for a team of six.";
-
-type Status = "idle" | "thinking" | "typing" | "done";
-
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2";
-
+const layouts = ["professional", "classic", "white-clean", "ats"] as const;
 export function HeroSection() {
-  const [text, setText] = useState(ORIGINAL);
-  const [status, setStatus] = useState<Status>("idle");
-  const timers = useRef<{
-    timeout?: ReturnType<typeof setTimeout>;
-    interval?: ReturnType<typeof setInterval>;
-  }>({});
-
-  const clearTimers = () => {
-    clearTimeout(timers.current.timeout);
-    clearInterval(timers.current.interval);
-  };
-
-  const rewrite = useCallback(() => {
-    clearTimers();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setText(IMPROVED);
-      setStatus("done");
-      return;
-    }
-    setText("");
-    setStatus("thinking");
-    timers.current.timeout = setTimeout(() => {
-      setStatus("typing");
-      let i = 0;
-      timers.current.interval = setInterval(() => {
-        i += 2;
-        setText(IMPROVED.slice(0, i));
-        if (i >= IMPROVED.length) {
-          clearInterval(timers.current.interval);
-          setText(IMPROVED);
-          setStatus("done");
-        }
-      }, 22);
-    }, 600);
-  }, []);
-
-  const reset = () => {
-    clearTimers();
-    setText(ORIGINAL);
-    setStatus("idle");
-  };
-
-  // One orchestrated moment: plays once after load (skipped for reduced motion).
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = setTimeout(rewrite, 1800);
-    return () => {
-      clearTimeout(start);
-      clearTimers();
-    };
-  }, [rewrite]);
-
-  const busy = status === "thinking" || status === "typing";
-  const statusLabel = {
-    idle: "Original bullet",
-    thinking: "Reading your bullet…",
-    typing: "Rewriting…",
-    done: "Rewritten with a measurable result",
-  }[status];
-
-  return (
-    <section className="bg-white">
-      <div className="mx-auto max-w-6xl px-6 pb-24 pt-20 sm:pb-32 sm:pt-28">
-        <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[1.03] tracking-tight text-zinc-900 sm:text-7xl">
-          Build a resume that gets read.
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-600">
-          Write your experience once, pick an ATS-friendly template, let AI sharpen your bullet
-          points, and export a clean PDF.
-        </p>
-
-        <div className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-          <Link
-            href="/login"
-            className={`group inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-6 py-3.5 text-base font-medium text-white transition-colors hover:bg-zinc-700 ${focusRing}`}
-          >
-            Create your resume
-            <ArrowRight
-              className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </Link>
-          <a
-            href="#templates"
-            className={`rounded-md px-2 py-2 text-base font-medium text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline ${focusRing}`}
-          >
-            Browse templates
-          </a>
-          <span className="text-sm text-zinc-500 sm:ml-2">Free plan, no credit card required.</span>
-        </div>
-
-        {/* Product */}
-        <div className="mt-16 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_30px_60px_-30px_rgba(0,0,0,0.18)] sm:mt-20">
-          <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-200" />
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-200" />
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-200" />
-            <span className="ml-3 text-xs text-zinc-500">{BRAND.name} · Resume editor</span>
-          </div>
-
-          <div className="grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-            {/* Editor */}
-            <div className="border-b border-zinc-200 p-6 sm:p-8 md:border-b-0 md:border-r">
-              <p className="text-sm font-medium text-zinc-900">Experience</p>
-              <p className="mt-0.5 text-xs text-zinc-500">Support Lead · Northwind Co.</p>
-
-              <p className="mt-7 text-xs font-medium text-zinc-500">Bullet point</p>
-              <div
-                aria-live="polite"
-                className={`mt-2 min-h-[7.5rem] rounded-lg border p-4 text-sm leading-relaxed text-zinc-800 transition-colors ${
-                  busy ? "border-indigo-600" : "border-zinc-200"
-                }`}
-              >
-                {text}
-                {busy && (
-                  <span className="ml-0.5 inline-block h-4 w-px translate-y-0.5 bg-indigo-600 motion-safe:animate-pulse" />
-                )}
-              </div>
-              <p className="mt-2 text-xs text-zinc-500">{statusLabel}</p>
-
-              <button
-                type="button"
-                onClick={status === "done" ? reset : rewrite}
-                disabled={busy}
-                className={`mt-5 inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-50 disabled:cursor-wait disabled:opacity-60 ${focusRing}`}
-              >
-                {status === "done" ? (
-                  <>
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" /> Try again
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                    {busy ? "Working…" : "Rewrite with AI"}
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Preview */}
-            <div className="bg-zinc-50 p-6 sm:p-10">
-              <article
-                aria-label="Sample resume preview"
-                className="mx-auto max-w-sm rounded-md border border-zinc-200 bg-white p-7 shadow-sm"
-              >
-                <h2 className="text-xl font-semibold text-zinc-900">Alex Rivera</h2>
-                <p className="text-sm text-zinc-600">Customer Support Lead</p>
-                <p className="mt-1 text-[11px] text-zinc-500">alex@example.com · linkedin.com/in/alexrivera</p>
-
-                <h3 className="mt-6 border-b border-zinc-200 pb-1 text-xs font-semibold text-zinc-900">
-                  Experience
-                </h3>
-                <div className="mt-3 flex items-baseline justify-between gap-2">
-                  <p className="text-[13px] font-medium text-zinc-900">Support Lead, Northwind Co.</p>
-                  <p className="shrink-0 text-[11px] text-zinc-500">2021 – Present</p>
-                </div>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-relaxed text-zinc-700">
-                  <li
-                    className={`min-h-[2.5rem] transition-colors duration-500 motion-reduce:transition-none ${
-                      status === "done" ? "bg-indigo-50" : ""
-                    }`}
-                  >
-                    {text}
-                  </li>
-                  <li>Trained nine new hires with a documented onboarding playbook.</li>
-                </ul>
-
-                <h3 className="mt-6 border-b border-zinc-200 pb-1 text-xs font-semibold text-zinc-900">
-                  Skills
-                </h3>
-                <p className="mt-2 text-xs text-zinc-700">Zendesk, SQL, Team coaching, Process design</p>
-              </article>
-            </div>
-          </div>
-        </div>
+  const [layout, setLayout] = useState<string>("professional");
+  const [improved, setImproved] = useState(false);
+  const content = { ...SAMPLE_CONTENT, sections: SAMPLE_CONTENT.sections.map(section => section.type === "experience" ? { ...section, items: section.items.map((item,i) => i === 0 ? { ...item, highlights: [improved ? "Redesigned ticket triage to help the team respond to customer requests faster." : "Managed customer support tickets.", ...item.highlights.slice(1)] } : item) } : section) };
+  return <section className="relative overflow-hidden bg-[#f6f8fd]">
+    <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-20 h-[460px] w-[460px] rounded-full bg-indigo-100/70 blur-3xl"/>
+    <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[.93fr_1.07fr] lg:gap-12 lg:py-28">
+      <div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand"><Sparkles className="h-3.5 w-3.5"/> Your career, clearly presented</span>
+        <h1 className="mt-6 max-w-2xl text-balance text-[3.2rem] font-semibold leading-[1.03] tracking-[-.055em] text-slate-900 sm:text-6xl lg:text-[4.3rem]">A better resume.<br/><span className="text-brand">A stronger first impression.</span></h1>
+        <p className="mt-6 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg">Build your professional resume with a guided editor, nine thoughtfully designed layouts and AI writing assistance. See changes as you make them, then download a polished PDF.</p>
+        <div className="mt-8 flex flex-wrap items-center gap-3"><Link href="/signup" className="app-button app-primary !px-6 !py-3.5 !text-base">Create my resume <ArrowRight className="h-4 w-4"/></Link><a href="#templates" className="app-button !px-5 !py-3.5 !text-base">Explore templates</a></div>
+        <p className="mt-4 flex items-center gap-2 text-sm text-slate-500"><CheckCircle2 className="h-4 w-4 text-emerald-600"/> Free to start. No credit card required.</p>
+        <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-slate-200 pt-6 text-xs font-medium text-slate-600"><span className="flex items-center gap-2"><LayoutTemplate className="h-4 w-4 text-brand"/> 9 layouts</span><span className="flex items-center gap-2"><Download className="h-4 w-4 text-brand"/> PDF export</span><span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-brand"/> Private workspace</span></div>
       </div>
-    </section>
-  );
+      <div className="relative rounded-[22px] border border-slate-200 bg-white shadow-[0_24px_80px_-36px_#253b6d66]">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5"><div className="flex items-center gap-2 text-sm font-semibold text-slate-700"><span className="rounded-lg bg-brand-soft p-2 text-brand"><FileText className="h-4 w-4"/></span> Resume editor</div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Interactive sample</span></div>
+        <div className="grid sm:grid-cols-[.85fr_1.15fr]">
+          <div className="space-y-4 p-4 sm:border-r sm:border-slate-200 sm:p-5"><p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Try the editor</p><div className="rounded-xl border border-slate-200 p-3"><p className="text-xs font-semibold text-slate-700">Choose a template</p><div className="mt-2 grid grid-cols-2 gap-2">{layouts.map(id => <button key={id} aria-pressed={layout === id} onClick={() => setLayout(id)} className={`rounded-lg border px-1.5 py-2 text-[11px] font-medium ${layout === id ? "border-brand bg-brand-soft text-brand" : "border-slate-200 text-slate-600 hover:border-slate-400"}`}>{getTemplate(id).name}</button>)}</div></div><div className="rounded-xl border border-slate-200 p-3"><p className="text-xs font-semibold text-slate-700">Experience bullet</p><p className="mt-2 min-h-[80px] rounded-lg bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-700">{improved ? "Redesigned ticket triage to help the team respond to customer requests faster." : "Managed customer support tickets."}</p><button onClick={() => setImproved(v => !v)} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-brand-soft px-2 py-2.5 text-xs font-semibold text-brand"><Sparkles className="h-3.5 w-3.5"/>{improved ? "Reset example" : "Show sample rewrite"}</button><p className="mt-2 text-[10px] leading-relaxed text-slate-500">Example only. Live AI tools are available in Pro.</p></div></div>
+          <div className="workspace-canvas flex min-w-0 flex-col items-center p-5 sm:p-4 lg:p-5"><p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-slate-600"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Live preview · A4</p><div className="w-full max-w-[360px] overflow-hidden rounded-sm shadow-lg ring-1 ring-slate-200"><TemplateThumbnail templateId={layout} content={content}/></div></div>
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-b-[22px] border-t border-slate-200 px-4 py-3 text-xs text-slate-500"><span>Sample resume · No personal data required</span><Link href="/signup" className="font-semibold text-brand hover:underline">Build your own <span aria-hidden>↗</span></Link></div>
+      </div>
+    </div>
+  </section>;
 }

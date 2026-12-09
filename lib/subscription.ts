@@ -30,7 +30,7 @@ export async function ensureUserSubscription(userId: string) {
 
 export async function getUserPlan(userId: string): Promise<"free" | "pro"> {
   const subscription = await ensureUserSubscription(userId);
-  return subscription.plan as "free" | "pro";
+  return subscription.plan === "pro" && subscription.status === "active" ? "pro" : "free";
 }
 
 import { Plan, SubscriptionStatus } from "@/types";

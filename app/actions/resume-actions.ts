@@ -7,7 +7,9 @@ import { headers } from "next/headers";
 import { eq, and, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ResumeContent, Theme } from "@/types";
+import type { Theme } from "@/types";
+import { ResumeDraftSchema, DraftThemeSchema } from "@/lib/resume-draft";
+import { isTemplateId, isFreeTemplate } from "@/lib/template-catalog";
 
 // Helper to get current user session
 async function getSession() {
@@ -31,7 +33,7 @@ async function checkResumeLimit(userId: string) {
     .where(eq(subscriptions.userId, userId))
     .limit(1);
 
-  const plan = subscription?.plan || "free";
+  const plan = subscription?.plan === "pro" && subscription.status === "active" ? "pro" : "free";
   const planLimits = plan === "pro" ? { resumeLimit: Infinity } : { resumeLimit: 1 };
 
   // If free plan, check resume count
@@ -65,6 +67,7 @@ export async function createResume() {
       .values({
         userId: session.user.id,
         title: "Untitled Resume",
+        templateId: "professional",
       })
       .returning();
 
@@ -96,15 +99,15 @@ export async function getUserResumes() {
 export async function renameResume(resumeId: string, newTitle: string) {
   const session = await getSession();
 
-  if (!newTitle.trim()) {
-    return { error: "Title cannot be empty" };
+  if (typeof newTitle !== "string" || !newTitle.trim() || newTitle.trim().length > 255) {
+    return { error: "Title must contain 1–255 characters" };
   }
 
   try {
     const [resume] = await db
       .update(resumes)
       .set({
-        title: newTitle,
+        title: newTitle.trim(),
         updatedAt: new Date(),
       })
       .where(and(eq(resumes.id, resumeId), eq(resumes.userId, session.user.id)))
@@ -148,7 +151,7 @@ export async function duplicateResume(resumeId: string) {
       .insert(resumes)
       .values({
         userId: session.user.id,
-        title: `${original.title} (Copy)`,
+        title: `${original.title.slice(0, 248)} (Copy)`,
         templateId: original.templateId,
         theme: original.theme,
         content: original.content,
@@ -184,64 +187,47 @@ export async function deleteResume(resumeId: string) {
   }
 }
 
-// Update resume content
-export async function updateResumeContent(resumeId: string, content: unknown) {
-  const session = await getSession();
-
+// Save the whole editor snapshot in one database operation. The owner check is
+// performed on every mutation; no editor request can update another user's CV.
+async function persistResume(resumeId: string, updates: { content?: unknown; templateId?: string; theme?: unknown }) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return { error: "Your session expired. Sign in again before saving." };
   try {
-    const [resume] = await db
-      .update(resumes)
-      .set({
-        content: content as typeof resumes.$inferSelect.content,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(resumes.id, resumeId), eq(resumes.userId, session.user.id)))
-      .returning();
-
-    if (!resume) {
-      return { error: "Resume not found" };
+    const [current] = await db.select({ templateId: resumes.templateId }).from(resumes)
+      .where(and(eq(resumes.id, resumeId), eq(resumes.userId, session.user.id))).limit(1);
+    if (!current) return { error: "Resume not found" };
+    const content = updates.content === undefined ? undefined : ResumeDraftSchema.safeParse(updates.content);
+    const theme = updates.theme === undefined ? undefined : DraftThemeSchema.safeParse(updates.theme);
+    if (content && !content.success) return { error: "Some resume data is invalid or too large. Please review your entries." };
+    if (theme && !theme.success) return { error: "Invalid design settings." };
+    if (updates.templateId !== undefined) {
+      if (!isTemplateId(updates.templateId)) return { error: "Unknown template." };
+      // Preserve a previously selected template on existing resumes, but don't
+      // permit free users to switch to a new Pro layout via a direct request.
+      if (updates.templateId !== current.templateId && !isFreeTemplate(updates.templateId)) {
+        const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.userId, session.user.id)).limit(1);
+        if (subscription?.plan !== "pro" || subscription.status !== "active") return { error: "This template requires an active Pro plan." };
+      }
     }
-
-    revalidatePath(`/resumes/${resumeId}/edit`);
+    const [saved] = await db.update(resumes).set({
+      ...(content?.success ? { content: content.data as typeof resumes.$inferSelect.content } : {}),
+      ...(theme?.success ? { theme: theme.data } : {}),
+      ...(updates.templateId !== undefined ? { templateId: updates.templateId } : {}),
+      updatedAt: new Date(),
+    }).where(and(eq(resumes.id, resumeId), eq(resumes.userId, session.user.id))).returning({ id: resumes.id });
+    if (!saved) return { error: "Resume not found" };
+    revalidatePath("/dashboard");
     revalidatePath(`/print/${resumeId}`);
     revalidatePath(`/resumes/${resumeId}/preview`);
     return { success: true };
-  } catch (_error) {
-    return { error: "Failed to update resume" };
-  }
+  } catch { return { error: "Could not save your resume. Please try again." }; }
 }
-
-// Update resume template and theme
-export async function updateResumeTemplate(
-  resumeId: string,
-  templateId: string,
-  theme: Theme
-): Promise<{ success?: boolean; error?: string }> {
-  try {
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (!session?.user) {
-      return { error: "Unauthorized" };
-    }
-
-    const [resume] = await db
-      .update(resumes)
-      .set({
-        templateId,
-        theme: theme as any, // Type cast to bypass strict typing
-        updatedAt: new Date(),
-      })
-      .where(and(eq(resumes.id, resumeId), eq(resumes.userId, session.user.id)))
-      .returning();
-
-    if (!resume) {
-      return { error: "Resume not found or unauthorized" };
-    }
-
-    revalidatePath(`/resumes/${resumeId}/edit`);
-    revalidatePath(`/print/${resumeId}`);
-    revalidatePath(`/resumes/${resumeId}/preview`);
-    return { success: true };
-  } catch (_error) {
-    return { error: "Failed to update template" };
-  }
+export async function saveResumeDraft(resumeId: string, content: unknown, templateId: string, theme: unknown) {
+  return persistResume(resumeId, { content, templateId, theme });
+}
+export async function updateResumeContent(resumeId: string, content: unknown) {
+  return persistResume(resumeId, { content });
+}
+export async function updateResumeTemplate(resumeId: string, templateId: string, theme: Theme) {
+  return persistResume(resumeId, { templateId, theme });
 }

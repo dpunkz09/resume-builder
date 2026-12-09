@@ -4,7 +4,6 @@ import { Basics } from "@/types";
 import { useState, useRef } from "react";
 import Image from "next/image";
 import { optimizeResumePhoto, validateImageFile, formatFileSize } from "@/lib/image-optimizer";
-import { uploadResumePhoto, deleteResumePhoto, extractPathFromUrl, deleteOldResumePhotos } from "@/lib/supabase-storage";
 import { Loader2 } from "lucide-react";
 
 type BasicsEditorProps = {
@@ -25,14 +24,16 @@ const SOCIAL_PLATFORMS = [
   { id: 'custom', label: 'Other', iconPath: '/social-icons/others.png', baseUrl: 'https://', placeholder: 'yourlink.com' },
 ] as const;
 
-export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEditorProps) {
+export function BasicsEditor({ basics, onChange }: BasicsEditorProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [optimizationInfo, setOptimizationInfo] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const latestBasics = useRef(basics);
+  latestBasics.current = basics;
 
   const updateField = (field: keyof Basics, value: string | undefined) => {
-    onChange({ ...basics, [field]: value });
+    onChange({ ...latestBasics.current, [field]: value });
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -63,26 +64,17 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
         `Optimized: ${optimized.width}×${optimized.height}, ${formatFileSize(optimized.size)}`
       );
 
-      // Upload to Supabase Storage
-      const uploadResult = await uploadResumePhoto(
-        optimized.blob,
-        userId,
-        resumeId,
-        'jpeg'
-      );
+      // Store the optimized image in the private resume draft. New photos no
+      // longer require a public storage bucket, and duplication is independent.
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Unable to read the optimized image"));
+        reader.readAsDataURL(optimized.blob);
+      });
+      if (dataUrl.length > 500000) throw new Error("The optimized photo is too large. Try a smaller image.");
+      updateField("photo", dataUrl);
 
-      if ('error' in uploadResult) {
-        setUploadError(uploadResult.error);
-        setIsUploading(false);
-        return;
-      }
-
-      // Delete old photos (keep only the new one)
-      await deleteOldResumePhotos(userId, resumeId, uploadResult.path);
-
-      // Update resume with storage URL
-      updateField("photo", uploadResult.url);
-      
       setTimeout(() => {
         setOptimizationInfo(null);
       }, 3000);
@@ -97,11 +89,7 @@ export function BasicsEditor({ basics, onChange, userId, resumeId }: BasicsEdito
   const removePhoto = async () => {
     if (!basics.photo) return;
 
-    // Extract path from URL and delete from storage
-    const path = extractPathFromUrl(basics.photo);
-    if (path) {
-      await deleteResumePhoto(path);
-    }
+    // Unlink legacy public URLs without removing objects other resumes may share.
 
     updateField("photo", undefined);
     if (fileInputRef.current) {

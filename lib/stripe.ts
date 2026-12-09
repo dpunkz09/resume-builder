@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { FREE_TEMPLATE_IDS, TEMPLATE_IDS } from "./template-catalog";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error("STRIPE_SECRET_KEY is not set");
@@ -15,7 +16,7 @@ export const PRICING = {
     name: "Free",
     price: 0,
     resumeLimit: 1,
-    templates: ["classic", "ats"], // Only 2 templates for free
+    templates: FREE_TEMPLATE_IDS,
     pdfWatermark: true,
     aiFeatures: false,
   },
@@ -24,7 +25,7 @@ export const PRICING = {
     monthlyPrice: 9.99,
     yearlyPrice: 99.99,
     resumeLimit: Infinity,
-    templates: ["classic", "modern", "minimal", "ats"], // All templates
+    templates: TEMPLATE_IDS,
     pdfWatermark: false,
     aiFeatures: true,
   },

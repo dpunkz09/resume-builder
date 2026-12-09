@@ -44,7 +44,7 @@ export function PricingCards({ currentPlan }: PricingCardsProps) {
             onClick={() => setBillingCycle("monthly")}
             className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
               billingCycle === "monthly"
-                ? "bg-zinc-900 text-white"
+                ? "bg-brand text-white"
                 : "text-zinc-600 hover:text-zinc-900"
             } ${focusRing}`}
           >
@@ -54,7 +54,7 @@ export function PricingCards({ currentPlan }: PricingCardsProps) {
             onClick={() => setBillingCycle("yearly")}
             className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
               billingCycle === "yearly"
-                ? "bg-zinc-900 text-white"
+                ? "bg-brand text-white"
                 : "text-zinc-600 hover:text-zinc-900"
             } ${focusRing}`}
           >
@@ -81,7 +81,7 @@ export function PricingCards({ currentPlan }: PricingCardsProps) {
             </li>
             <li className="flex items-start gap-3">
               <Check className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden="true" />
-              <span className="text-zinc-600">2 templates (Classic, ATS)</span>
+              <span className="text-zinc-600">5 free templates</span>
             </li>
             <li className="flex items-start gap-3">
               <Check className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden="true" />
@@ -124,7 +124,7 @@ export function PricingCards({ currentPlan }: PricingCardsProps) {
             </li>
             <li className="flex items-start gap-3">
               <Check className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden="true" />
-              <span className="text-zinc-900">All templates (Modern, Minimal + more)</span>
+              <span className="text-zinc-900">All 9 templates</span>
             </li>
             <li className="flex items-start gap-3">
               <Check className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden="true" />
@@ -132,14 +132,14 @@ export function PricingCards({ currentPlan }: PricingCardsProps) {
             </li>
             <li className="flex items-start gap-3">
               <Check className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden="true" />
-              <span className="text-zinc-900">AI features (coming soon)</span>
+              <span className="text-zinc-900">AI writing tools and resume analysis</span>
             </li>
           </ul>
 
           <button
             onClick={() => handleUpgrade(billingCycle)}
             disabled={isLoading || isPro}
-            className={`mt-8 w-full rounded-lg bg-zinc-900 px-6 py-3.5 text-base font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 ${focusRing}`}
+            className={`mt-8 w-full rounded-lg bg-brand px-6 py-3.5 text-base font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 ${focusRing}`}
           >
             {isLoading
               ? "Loading..."

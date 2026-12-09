@@ -1,188 +1,66 @@
-# Resume Builder SaaS
+# JPAWORX Resume Builder — v0.2.0
 
-A modern web application for building professional, ATS-friendly resumes with live preview, multiple templates, and AI-powered features.
+A Next.js resume-building SaaS with a responsive editing workspace, nine resume layouts, live page preview, PDF export, and optional Pro AI writing assistance.
 
-## Features
+## What's new in this release
 
-- **User Authentication**: Email + Google OAuth via Better Auth
-- **Resume Editor**: Guided form-based editor with drag-to-reorder sections
-- **Live Preview**: Real-time preview beside the editor
-- **Multiple Templates**: 3-5 professional templates (minimal, modern, ATS-plain, etc.)
-- **Theme Customization**: Accent color, fonts, spacing, margins, page size
-- **PDF Export**: High-quality PDF export via Playwright (A4 and US Letter)
-- **Freemium Model**: Free tier with limits, Pro tier with unlimited features
-- **AI Features** (Pro): Rewrite bullet points, generate summary, tailor to job description
-- **Public Sharing**: Optional public share links for resumes
+- A shared blue/slate design system across the public landing page, dashboard, editor, authentication screens and pricing.
+- Interactive public sample, a nine-template gallery with actual rendered thumbnails, and Free/Pro filtering.
+- Dashboard search, sorting, grid/list views, actual document thumbnails, completion checklist and visible document actions.
+- Content, Design and Review editor tabs; collapsible forms; drag and keyboard-button section ordering; Projects and Custom sections; responsive fit/zoom controls and a content checklist (not an ATS score).
+- Atomic, queued, debounced saves with explicit status, retry, Ctrl/Cmd+S, and save-before-PDF. Incomplete email/URL fields no longer prevent saving drafts.
+- Owner checks on private previews, expiring signed print tokens, server-side template plan validation, and server-determined PDF watermark.
+- New optimized photos are saved with the resume as image data rather than in public storage. Existing photo URLs still render, and existing storage objects are not migrated or automatically deleted.
 
-## Tech Stack
+## Upgrade an existing installation
 
-- **Framework**: Next.js 16 (App Router) + TypeScript
-- **Styling**: Tailwind CSS 4 + shadcn/ui components
-- **Database**: PostgreSQL via Supabase
-- **ORM**: Drizzle ORM
-- **Authentication**: Better Auth
-- **Payments**: Stripe
-- **PDF Export**: Playwright (headless Chromium)
-- **AI**: Google Gemini API
-- **Testing**: Vitest (unit) + Playwright (e2e)
+Back up your current source and database. Extract the ZIP into a new folder; copy your existing `.env.local` (or deployment environment variables) into it. Do not overwrite your working secrets with `.env.example`. No schema migration is required specifically for v0.2.0. Existing resume data, template IDs, and Stripe price IDs are retained. Existing premium layouts selected on older Free resumes are grandfathered until changed; Free users cannot select new Pro layouts. New resumes start with Professional.
 
-## Prerequisites
+The original template catalog marked Professional, Executive, White Clean, Classic and ATS as Free. This release makes those **five** available consistently in UI, server validation, and pricing. Free remains limited to one resume with a PDF watermark; active Pro retains all nine layouts and AI features. Review this entitlement decision before deploying if your commercial policy differs.
 
-- Node.js 20+ and npm
-- PostgreSQL database (Supabase recommended)
-- Stripe account (for payments)
-- Google Gemini API key (for AI features)
+### Local setup (Windows PowerShell)
 
-## Environment Variables
-
-Copy `.env.example` to `.env.local` and fill in your values:
-
-```bash
-cp .env.example .env.local
-```
-
-Required variables:
-
-- `DATABASE_URL` - PostgreSQL connection string
-- `NEXT_PUBLIC_SUPABASE_URL` - Your Supabase project URL
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase anonymous key
-- `BETTER_AUTH_SECRET` - Random 32+ character string
-- `STRIPE_SECRET_KEY` - Stripe secret key
-- `GOOGLE_GENERATIVE_AI_API_KEY` - Gemini API key
-
-See `.env.example` for complete list.
-
-## Getting Started
-
-### 1. Install Dependencies
-
-```bash
-npm install
-```
-
-### 2. Set Up Database
-
-Create a Supabase project or use your own PostgreSQL database, then:
-
-```bash
-# Generate migration files
-npm run db:generate
-
-# Apply migrations
-npm run db:push
-
-# (Optional) Open Drizzle Studio to inspect database
-npm run db:studio
-```
-
-### 3. Run Development Server
-
-```bash
+```powershell
+# Use a current Node 24 LTS version compatible with the locked dependencies.
+# From the extracted project root:
+Copy-Item .env.example .env.local  # fresh installations only
+npm ci
+npx playwright install chromium
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open http://localhost:3000. For a fresh database, configure PostgreSQL and use your reviewed existing Drizzle migrations/schema (see `db/migrations`); `npm run db:push` may be used against an empty development database. Do not run database push or unreviewed legacy SQL on a production database just to upgrade this release.
 
-## Available Scripts
+### Environment
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run format` - Format code with Prettier
-- `npm run format:check` - Check code formatting
-- `npm run test` - Run unit tests (single run)
-- `npm run test:watch` - Run unit tests in watch mode
-- `npm run test:e2e` - Run end-to-end tests
-- `npm run test:e2e:ui` - Run e2e tests with UI
-- `npm run typecheck` - Type check without emitting files
-- `npm run db:generate` - Generate migration files from schema
-- `npm run db:push` - Push schema changes to database
-- `npm run db:studio` - Open Drizzle Studio
+- `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` (at least 32 characters), `NEXT_PUBLIC_APP_URL`: database, authentication and signed internal print URLs. Keep the existing auth secret when upgrading.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`: email verification.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: optional OAuth.
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_PRO_MONTHLY`, `STRIPE_PRICE_ID_PRO_YEARLY`: billing. Preserve your deployed Stripe configuration.
+- `GOOGLE_GENERATIVE_AI_API_KEY`, optional `GEMINI_MODEL`: existing AI endpoints.
+- Existing Supabase variables remain supported for legacy storage utilities. Legacy photos may still require your storage bucket and URL configuration.
+- PDF export requires the app to be reachable from Playwright Chromium using `NEXT_PUBLIC_APP_URL` (or the configured local port). Chromium/system libraries must be installed in the hosting environment. Use HTTPS in production.
 
-## Project Structure
-
-```
-├── app/                    # Next.js app directory
-│   ├── api/               # API routes
-│   ├── (auth)/            # Auth pages (login, signup, etc.)
-│   ├── dashboard/         # Dashboard page
-│   ├── resumes/           # Resume editor pages
-│   └── ...                # Other pages
-├── components/            # React components
-│   └── ui/               # shadcn/ui components
-├── db/                    # Database
-│   ├── schema.ts         # Drizzle schema
-│   ├── index.ts          # Database client
-│   └── migrations/       # Migration files
-├── lib/                   # Utilities
-│   └── utils.ts          # Helper functions
-├── types/                 # TypeScript types
-├── e2e/                   # E2E tests (Playwright)
-└── public/                # Static assets
-```
-
-## Database Schema
-
-### Users
-
-- `id`, `email`, `name`, `avatarUrl`, `createdAt`, `updatedAt`
-
-### Subscriptions
-
-- `id`, `userId`, `provider`, `plan` (free/pro), `status`, `currentPeriodEnd`
-
-### Resumes
-
-- `id`, `userId`, `title`, `templateId`, `theme` (jsonb), `content` (jsonb)
-- `isPublic`, `publicSlug`, `createdAt`, `updatedAt`
-
-### AI Usage
-
-- `id`, `userId`, `feature`, `tokensIn`, `tokensOut`, `createdAt`
-
-## Development Phases
-
-This project is built in phases:
-
-- ✅ **Phase 0**: Setup (dependencies, config, database schema)
-- ⏳ **Phase 1**: Auth + Dashboard
-- ⏳ **Phase 2**: Editor + Preview
-- ⏳ **Phase 3**: Templates + Theming + PDF
-- ⏳ **Phase 4**: Billing + Plan Limits
-- ⏳ **Phase 5**: AI Features
-- ⏳ **Phase 6**: Growth + Polish
-
-See `../resume-builder-plan.md` for detailed phase requirements.
-
-## Testing
-
-### Unit Tests
+### Checks before deployment
 
 ```bash
+npm run typecheck
+npm run lint
 npm run test
-```
-
-### E2E Tests
-
-```bash
-# Make sure dev server is running, then:
+npm run build
 npm run test:e2e
 ```
 
-## Deployment
+The source ZIP excludes dependencies, build output, caches and secrets. The lockfile's dependency versions were retained. See `UPGRADE_NOTES.md` for validation results and a regression checklist.
 
-Recommended: Deploy to [Vercel](https://vercel.com)
+## Architecture
 
-1. Push code to GitHub
-2. Import project in Vercel
-3. Add environment variables
-4. Deploy
+- Next.js App Router, React, TypeScript, Tailwind CSS 4
+- PostgreSQL and Drizzle ORM; Better Auth; Stripe; Google Gemini
+- `app/`: pages, server actions and API routes
+- `components/`: public site, account UI, dashboard, editor, nine templates and preview
+- `lib/`: templates, readiness checklist, draft validation, print authorization, subscription and integration helpers
+- `hooks/`: editor autosave and utilities
+- `tests/`, `e2e/`: unit and browser smoke tests
 
-## License
-
-Private project - All rights reserved
-
-## Support
-
-For issues or questions, please contact the development team.
+Private project — all rights reserved.

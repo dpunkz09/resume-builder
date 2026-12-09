@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/auth/auth-shell";
 import { SignupForm } from "@/components/auth/signup-form";
 import Link from "next/link";
 import { BRAND } from "@/components/landing/brand";
@@ -20,38 +21,25 @@ const focusRing =
 
 export default function SignupPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-zinc-900 antialiased">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-6">
-        <Link
-          href="/"
-          className={`rounded-md text-lg font-semibold tracking-tight text-zinc-900 ${focusRing}`}
-        >
-          {BRAND.name}
-        </Link>
-      </header>
-
-      <main className="flex flex-1 items-center justify-center px-6 pb-24">
-        <div className="w-full max-w-sm">
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+    <AuthShell>
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
             Create an account
           </h1>
-          <p className="mt-2 text-zinc-600">Start building your professional resume today.</p>
+          <p className="mt-2 text-slate-600">Start building your professional resume today.</p>
 
           <div className="mt-8">
             <SignupForm />
           </div>
 
-          <p className="mt-8 text-sm text-zinc-600">
+          <p className="mt-8 text-sm text-slate-600">
             Already have an account?{" "}
             <Link
               href="/login"
-              className={`rounded-sm font-medium text-zinc-900 underline underline-offset-4 hover:text-indigo-700 ${focusRing}`}
+              className={`rounded-sm font-medium text-brand underline underline-offset-4 hover:text-indigo-700 ${focusRing}`}
             >
               Sign in
             </Link>
           </p>
-        </div>
-      </main>
-    </div>
+    </AuthShell>
   );
 }

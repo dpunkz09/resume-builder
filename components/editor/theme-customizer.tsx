@@ -21,8 +21,8 @@ const PRESET_COLORS = [
 
 export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-      <h2 className="mb-6 text-base font-semibold text-zinc-900">Customize Style</h2>
+    <div className="app-card p-4">
+      <div className="mb-5"><h2 className="text-base font-semibold text-slate-900">Customize style</h2><p className="mt-1 text-xs text-slate-500">Some templates intentionally use fixed fonts or colors for their layout.</p></div>
 
       <div className="space-y-6">
         {/* Accent Color */}
@@ -38,12 +38,13 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
                 onClick={() => onUpdate({ color: color.value })}
                 className={`relative h-12 rounded-lg border-2 transition-all ${
                   theme.color === color.value
-                    ? "border-zinc-900 ring-2 ring-zinc-900 ring-offset-2 scale-105"
+                    ? "border-brand ring-2 ring-brand ring-offset-2"
                     : "border-zinc-200 hover:border-zinc-300 hover:scale-105"
                 }`}
                 style={{ backgroundColor: color.value }}
                 title={color.name}
                 aria-label={color.name}
+                aria-pressed={theme.color === color.value}
               >
                 {theme.color === color.value && (
                   <div className="absolute inset-0 flex items-center justify-center">
@@ -57,6 +58,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
           </div>
           <input
             type="color"
+            aria-label="Custom accent color"
             value={theme.color}
             onChange={(e) => onUpdate({ color: e.target.value })}
             className="h-12 w-full cursor-pointer rounded-lg border-2 border-zinc-200 bg-white transition-all hover:border-zinc-300"
@@ -70,6 +72,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
             Font Family
           </label>
           <select
+            aria-label="Font family"
             value={theme.font}
             onChange={(e) => onUpdate({ font: e.target.value as Theme["font"] })}
             className="w-full rounded-lg border-2 border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 transition-all focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
@@ -89,7 +92,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ fontSize: "small" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.fontSize === "small"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -99,7 +102,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ fontSize: "medium" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.fontSize === "medium"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -109,7 +112,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ fontSize: "large" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.fontSize === "large"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -126,7 +129,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ spacing: "compact" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.spacing === "compact"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -136,7 +139,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ spacing: "normal" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.spacing === "normal"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -146,7 +149,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ spacing: "relaxed" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.spacing === "relaxed"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -163,7 +166,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ margins: "narrow" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.margins === "narrow"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -173,7 +176,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ margins: "normal" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.margins === "normal"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -183,7 +186,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ margins: "wide" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.margins === "wide"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -200,7 +203,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ pageSize: "a4" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.pageSize === "a4"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -210,7 +213,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ pageSize: "letter" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.pageSize === "letter"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >
@@ -220,7 +223,7 @@ export function ThemeCustomizer({ theme, onUpdate }: ThemeCustomizerProps) {
               onClick={() => onUpdate({ pageSize: "folio" })}
               className={`rounded-lg px-1 sm:px-4 py-2.5 text-sm font-medium transition-all ${
                 theme.pageSize === "folio"
-                  ? "bg-zinc-900 text-white shadow-sm"
+                  ? "bg-brand text-white shadow-sm"
                   : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
               }`}
             >

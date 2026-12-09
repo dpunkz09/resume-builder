@@ -6,7 +6,7 @@ const features = [
   },
   {
     title: "ATS-friendly templates",
-    description: "Classic, Modern, Minimal and ATS layouts. Switch between them without re-entering anything.",
+    description: "Nine layouts, including a plain single-column ATS option. Switch between them without re-entering anything.",
   },
   {
     title: "Live preview",
@@ -23,7 +23,7 @@ const features = [
   },
   {
     title: "Privacy",
-    description: "We never share your information, and you can delete your account and data at any time.",
+    description: "Your resume workspace and previews require account access. Optional AI features process selected resume content.",
   },
 ];
 

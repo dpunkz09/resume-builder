@@ -54,21 +54,19 @@ export function ExperienceEditor({ items, onChange }: ExperienceEditorProps) {
 
   const addHighlight = (index: number) => {
     const newItems = [...items];
-    newItems[index].highlights.push("");
+    newItems[index] = { ...newItems[index], highlights: [...newItems[index].highlights, ""] };
     onChange(newItems);
   };
 
   const updateHighlight = (itemIndex: number, highlightIndex: number, value: string) => {
     const newItems = [...items];
-    newItems[itemIndex].highlights[highlightIndex] = value;
+    newItems[itemIndex] = { ...newItems[itemIndex], highlights: newItems[itemIndex].highlights.map((highlight, i) => i === highlightIndex ? value : highlight) };
     onChange(newItems);
   };
 
   const removeHighlight = (itemIndex: number, highlightIndex: number) => {
     const newItems = [...items];
-    newItems[itemIndex].highlights = newItems[itemIndex].highlights.filter(
-      (_, i) => i !== highlightIndex
-    );
+    newItems[itemIndex] = { ...newItems[itemIndex], highlights: newItems[itemIndex].highlights.filter((_, i) => i !== highlightIndex) };
     onChange(newItems);
   };
 

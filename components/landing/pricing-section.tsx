@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 
 const freeFeatures = [
   "1 resume",
-  "2 templates (Classic and ATS)",
+  "5 free templates",
   "PDF export with watermark",
   "Basic customization",
 ];
@@ -50,7 +50,7 @@ export function PricingSection() {
             </ul>
 
             <Link
-              href="/login"
+              href="/signup"
               className={`mt-10 block rounded-lg border border-zinc-300 px-6 py-3 text-center font-medium text-zinc-900 transition-colors hover:bg-zinc-50 ${focusRing}`}
             >
               Get started free
@@ -58,7 +58,7 @@ export function PricingSection() {
           </div>
 
           {/* Pro */}
-          <div className="flex flex-col rounded-2xl border-2 border-zinc-900 p-8">
+          <div className="flex flex-col rounded-2xl border-2 border-brand p-8">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-medium text-zinc-900">Pro</h3>
               <span className="text-sm font-medium text-indigo-600">Most popular</span>
@@ -78,8 +78,8 @@ export function PricingSection() {
             </ul>
 
             <Link
-              href="/login"
-              className={`mt-10 block rounded-lg bg-zinc-900 px-6 py-3 text-center font-medium text-white transition-colors hover:bg-zinc-700 ${focusRing}`}
+              href="/signup"
+              className={`mt-10 block rounded-lg bg-brand px-6 py-3 text-center font-medium text-white transition-colors hover:bg-brand-dark ${focusRing}`}
             >
               Start 7-day free trial
             </Link>

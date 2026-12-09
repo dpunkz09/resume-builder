@@ -239,11 +239,11 @@ export function ResumePreview({
 
   return (
     <div
-      className={previewScale ? "flex w-max min-w-full flex-col items-center bg-gray-100 p-3" : "flex flex-col items-center bg-gray-100 p-8 min-h-screen"}
+      className={previewScale ? "resume-preview flex w-max min-w-full flex-col items-center p-3" : "resume-preview flex flex-col items-center bg-gray-100 p-8 min-h-screen"}
       data-ready={isReady ? "true" : undefined}
     >
       {/* Page size indicator */}
-      <div className="sticky top-4 z-10 text-sm text-gray-600 font-medium bg-white px-4 py-2 rounded-full shadow-md mb-6">
+      <div className="sticky top-4 z-10 text-sm text-gray-600 font-medium bg-white/95 px-3 py-1.5 rounded-full border border-slate-200 mb-5">
         {size.label} • {pageCount} {pageCount === 1 ? "page" : "pages"}
       </div>
 
@@ -273,7 +273,7 @@ export function ResumePreview({
 
             {/* The sheet of paper */}
             <div
-              className="bg-white shadow-2xl relative"
+              className="bg-white shadow-lg ring-1 ring-slate-200 relative"
               style={{ width: size.width, height: size.height, overflow: "hidden", transformOrigin: "top left", transform: previewScale ? `scale(${previewScale})` : undefined }}
             >
               {/* Printable area: identical margins on every page. Its height

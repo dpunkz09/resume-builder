@@ -3,7 +3,7 @@ import { exportResumeToPDF } from "@/app/actions/pdf-actions";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { db } from "@/db";
-import { subscriptions, resumes } from "@/db/schema";
+import { resumes } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
@@ -32,15 +32,7 @@ export async function GET(
       return NextResponse.json({ error: "Resume not found" }, { status: 404 });
     }
 
-    const [subscription] = await db
-      .select()
-      .from(subscriptions)
-      .where(eq(subscriptions.userId, session.user.id))
-      .limit(1);
-
-    const userPlan = subscription?.plan || "free";
-
-    const result = await exportResumeToPDF(resumeId, userPlan === "free");
+    const result = await exportResumeToPDF(resumeId);
 
     if (result.error || !result.pdf) {
       return NextResponse.json({ 
@@ -57,6 +49,7 @@ export async function GET(
     return new NextResponse(new Uint8Array(result.pdf), {
       headers: {
         "Content-Type": "application/pdf",
+        "Cache-Control": "private, no-store",
         "Content-Disposition": `attachment; filename="${filename}"`,
       },
     });

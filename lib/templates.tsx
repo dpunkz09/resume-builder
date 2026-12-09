@@ -10,7 +10,8 @@ import { ClassicBandsTemplate } from "@/components/templates/classic-bands-templ
 import { ResumeContent, Theme } from "@/types";
 import { ReactElement } from "react";
 
-export type TemplateId = "classic" | "modern" | "minimal" | "ats" | "professional" | "executive" | "white-clean" | "corporate" | "classic-bands";
+import { isTemplateId, isFreeTemplate, type TemplateId } from "./template-catalog";
+export type { TemplateId } from "./template-catalog";
 
 export type Template = {
   id: TemplateId;
@@ -97,8 +98,7 @@ export const templates: Record<TemplateId, Template> = {
 };
 
 export const getTemplate = (templateId: string): Template => {
-  const template = templates[templateId as TemplateId];
-  return template || templates.classic;
+  return isTemplateId(templateId) ? templates[templateId] : templates.classic;
 };
 
 export const getTemplateComponent = (templateId: string) => {
@@ -106,5 +106,5 @@ export const getTemplateComponent = (templateId: string) => {
 };
 
 export const getAvailableTemplates = (isPro: boolean): Template[] => {
-  return Object.values(templates).filter((t) => !t.isPro || isPro);
+  return Object.values(templates).filter((t) => isFreeTemplate(t.id) || isPro);
 };

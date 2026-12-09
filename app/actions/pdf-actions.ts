@@ -2,7 +2,8 @@
 
 import { chromium } from "playwright";
 import { db } from "@/db";
-import { resumes } from "@/db/schema";
+import { resumes, subscriptions } from "@/db/schema";
+import { createPrintToken } from "@/lib/print-token";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { eq, and } from "drizzle-orm";
@@ -10,7 +11,7 @@ import { PAGE_SIZES } from "@/lib/page-sizes";
 
 export async function exportResumeToPDF(
   resumeId: string,
-  addWatermark: boolean = false
+  _addWatermark?: boolean
 ): Promise<{ success?: boolean; error?: string; pdf?: Buffer; details?: string }> {
   let browser;
   try {
@@ -29,6 +30,9 @@ export async function exportResumeToPDF(
     if (!resume) {
       return { error: "Resume not found or unauthorized" };
     }
+
+    const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.userId, session.user.id)).limit(1);
+    const addWatermark = subscription?.plan !== "pro" || subscription.status !== "active";
 
     const theme = (resume.theme || {}) as { pageSize?: "a4" | "letter" | "folio"; margins?: string };
     const pageSizeKey = (theme.pageSize as keyof typeof PAGE_SIZES) || "a4";
@@ -50,10 +54,11 @@ export async function exportResumeToPDF(
     const baseUrl =
       process.env.NEXT_PUBLIC_APP_URL ||
       (process.env.PORT ? `http://localhost:${process.env.PORT}` : "http://localhost:3000");
-    const printUrl = `${baseUrl}/print/${resumeId}?token=print&t=${Date.now()}`;
+    const printUrl = new URL(`/print/${resumeId}`, baseUrl);
+    printUrl.searchParams.set("token", createPrintToken(resumeId));
 
     console.log(`[PDF Export] Starting export for resume ${resumeId}`);
-    console.log(`[PDF Export] Print URL: ${printUrl}`);
+
 
     // Launch browser and generate PDF
     browser = await chromium.launch({
@@ -79,7 +84,7 @@ export async function exportResumeToPDF(
     console.log(`[PDF Export] Navigating to print page...`);
 
     // Navigate to print page
-    const response = await page.goto(printUrl, {
+    const response = await page.goto(printUrl.toString(), {
       waitUntil: "networkidle",
       timeout: 30000,
     });
@@ -208,7 +213,7 @@ export async function exportResumeToPDF(
     
     return { 
       error: "Failed to generate PDF", 
-      details: errorMessage 
+      details: "Check the server export configuration and Chromium installation." 
     };
   }
 }

@@ -1,11 +1,14 @@
 import { db } from "@/db";
 import { resumes } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ResumePreview } from "@/components/preview/resume-preview";
 import { ResumeContent, Theme } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -14,11 +17,13 @@ type PageProps = {
 export default async function ResumePreviewPage({ params }: PageProps) {
   const { id } = await params;
 
-  // Fetch the resume (no auth check for preview)
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) notFound();
+  // Private previews are accessible only to their owner.
   const [resume] = await db
     .select()
     .from(resumes)
-    .where(eq(resumes.id, id))
+    .where(and(eq(resumes.id, id), eq(resumes.userId, session.user.id)))
     .limit(1);
 
   if (!resume) {

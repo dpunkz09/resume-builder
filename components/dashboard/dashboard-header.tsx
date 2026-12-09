@@ -31,13 +31,13 @@ export function DashboardHeader({
 
   return (
     <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white/95 backdrop-blur-sm shadow-sm">
-      <div className="mx-auto flex h-16 md:h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 md:h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-4 md:gap-8">
           <Link
             href="/"
             className={`flex items-center gap-2 md:gap-2.5 rounded-lg transition-opacity hover:opacity-70 ${focusRing}`}
           >
-            <div className="rounded-lg bg-zinc-900 p-1.5 md:p-2">
+            <div className="rounded-lg bg-brand p-1.5 md:p-2">
               <FileText className="h-4 w-4 md:h-5 md:w-5 text-white" strokeWidth={2.5} />
             </div>
             <span className="text-base md:text-lg font-bold text-zinc-900 hidden xs:inline">{BRAND.shortName || BRAND.name}</span>
@@ -91,6 +91,7 @@ export function DashboardHeader({
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className={`md:hidden rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors ${focusRing}`}
           aria-label="Toggle menu"
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>

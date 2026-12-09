@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signUp, authClient } from "@/lib/auth-client";
 import { sendVerificationOTP } from "@/app/actions/verification-actions";
@@ -13,6 +14,7 @@ export function SignupForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -66,7 +68,7 @@ export function SignupForm() {
   return (
     <div className="space-y-6">
       <form onSubmit={handleSubmit} className="space-y-5">
-        {error && <div className="text-sm text-red-600">{error}</div>}
+        {error && <div role="alert" className="text-sm text-red-600">{error}</div>}
 
         <div className="space-y-2">
           <label htmlFor="name" className="block text-sm font-medium text-zinc-900">
@@ -74,6 +76,7 @@ export function SignupForm() {
           </label>
           <input
             id="name"
+            autoComplete="name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -89,6 +92,7 @@ export function SignupForm() {
           </label>
           <input
             id="email"
+            autoComplete="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -102,23 +106,27 @@ export function SignupForm() {
           <label htmlFor="password" className="block text-sm font-medium text-zinc-900">
             Password
           </label>
+          <div className="relative">
           <input
             id="password"
-            type="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={8}
-            className={`block w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-600 ${focusRing}`}
+            className={`block w-full rounded-lg border border-zinc-300 bg-white pl-3.5 pr-12 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-600 ${focusRing}`}
             placeholder="••••••••"
           />
+            <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="app-icon absolute right-1 top-1/2 -translate-y-1/2" onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button>
+          </div>
           <p className="text-xs text-zinc-500">Must be at least 8 characters</p>
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className={`w-full rounded-lg bg-zinc-900 px-6 py-3.5 text-base font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 ${focusRing}`}
+          className={`w-full rounded-lg bg-brand px-6 py-3.5 text-base font-medium text-white transition-colors hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
         >
           {loading ? "Creating account..." : "Create account"}
         </button>

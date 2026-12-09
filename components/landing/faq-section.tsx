@@ -8,7 +8,7 @@ const faqs = [
   {
     question: `Is ${BRAND.name} really free?`,
     answer:
-      "Yes. The Free plan is free forever with 1 resume and 2 templates, and needs no credit card. Upgrade to Pro for unlimited resumes and AI features.",
+      "Yes. The Free plan is free forever with 1 resume and 5 templates, and needs no credit card. Upgrade to Pro for unlimited resumes and AI features.",
   },
   {
     question: "Are the templates ATS-friendly?",
@@ -32,7 +32,7 @@ const faqs = [
   {
     question: "Is my data secure?",
     answer:
-      "Your resume data is encrypted and never shared with third parties. You can delete your account and all of your data at any time.",
+      "Resume previews are private to your account. When you use AI tools, relevant resume content is sent to the AI provider. You can delete individual resumes from your dashboard; see our privacy policy for other data requests.",
   },
   {
     question: "Do you offer refunds?",

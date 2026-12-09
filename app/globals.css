@@ -1,55 +1,48 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f5f7fb;
+  --foreground: #17253b;
+  --brand: #3157d5;
+  --brand-dark: #2343b1;
+  --brand-soft: #edf2ff;
+  --line: #e1e7f0;
 }
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  
-  /* Custom breakpoint for extra small devices */
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
+  --font-sans: var(--font-geist-sans), Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
   --breakpoint-xs: 475px;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif; }
+button:not(:disabled), [role="button"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+input, textarea, select { color: #24324a; background: #fff; }
+input::placeholder, textarea::placeholder { color: #78869b; }
+:where(button, a, input, textarea, select, summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+::selection { background: #dce6ff; color: #17253b; }
+@layer components {
+.app-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 8px #17253b06; }
+.app-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 15px; border-radius: 10px; background: #fff; border: 1px solid #dce3ed; font-size: 14px; font-weight: 600; color: #344258; transition: background .15s, border-color .15s, box-shadow .15s; }
+.app-button:hover:not(:disabled) { background: #f3f6fb; border-color: #aab9d2; }
+.app-button:disabled { opacity: .5; }
+.app-primary { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 3px 8px #3157d526; }
+.app-primary:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark); }
+.app-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 9px; color: #52637c; }
+.app-icon:hover:not(:disabled) { background: #edf2f9; color: #20304a; }
+.app-icon:disabled { opacity: .35; }
+.app-field { border: 1px solid #dbe3ee; border-radius: 9px; padding: 10px 12px; width: 100%; min-width: 0; font-size: 14px; }
+.app-field:focus { border-color: var(--brand); }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-/* Ensure form inputs have proper contrast */
-input,
-textarea,
-select {
-  color: #1f2937; /* gray-800 */
-  background-color: #ffffff;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #9ca3af; /* gray-400 */
-}
-
-/* PDF/Print styles - ensure consistent margins on all pages */
-@media print {
-  @page {
-    margin: 0;
-  }
-
-  /* Ensure content respects padding on all pages */
-  body {
-    margin: 0;
-    padding: 0;
-  }
-}
+.editor-fields :where(input:not([type=checkbox]):not([type=color]):not([type=file]), textarea, select) { border-color: #dce4ef; border-radius: 8px; }
+.editor-fields :where(label) { color: #344258; }
+.workspace-canvas { background-color: #e9eef5; background-image: radial-gradient(#b9c6d8 0.75px, transparent 0.75px); background-size: 18px 18px; }
+.workspace-canvas .resume-preview { background: transparent; }
+@media (max-width: 640px) { .app-field, .editor-fields :where(input:not([type=checkbox]):not([type=color]), textarea, select) { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media print { @page { margin: 0; } body { margin: 0; padding: 0; background: #fff; } }

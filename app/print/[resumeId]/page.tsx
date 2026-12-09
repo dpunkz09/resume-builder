@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 import { ResumeContent, Theme } from "@/types";
 import { ResumePreview } from "@/components/preview/resume-preview";
 import { PAGE_SIZES } from "@/lib/page-sizes";
+import { verifyPrintToken } from "@/lib/print-token";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
 type PrintPageProps = {
   params: Promise<{ resumeId: string }>;
@@ -19,7 +21,7 @@ export default async function PrintPage({ params, searchParams }: PrintPageProps
   const { token } = await searchParams;
 
   // Simple token validation
-  if (!token || token !== "print") {
+  if (!verifyPrintToken(resumeId, token)) {
     notFound();
   }
 

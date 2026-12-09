@@ -1,24 +1,23 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
-import { Resume } from "@/db/schema";
-import { ResumeContent, ResumeContentSchema, Theme, ThemeSchema } from "@/types";
-import { updateResumeContent, updateResumeTemplate } from "@/app/actions/resume-actions";
+import { useState, useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import type { Resume } from "@/db/schema";
+import type { ResumeContent, Theme } from "@/types";
 import { EditorSidebar } from "./editor-sidebar";
 import { ResumePreview } from "@/components/preview/resume-preview";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useResumeAutosave } from "@/hooks/use-resume-autosave";
 import { ArrowLeft, Check, AlertCircle, Loader2, Eye, PanelLeftClose, PanelLeft, GripVertical, Edit3, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AIResumeAnalyzer } from "@/components/ai/ai-resume-analyzer";
 import { PAGE_SIZES } from "@/lib/page-sizes";
 import { ExportButton } from "./export-button";
 
 // Mobile Preview Component with Zoom Controls
-function MobilePreview({ content, theme, templateId }: { content: ResumeContent; theme: Theme; templateId: string }) {
+function LivePreview({ content, theme, templateId }: { content: ResumeContent; theme: Theme; templateId: string }) {
   const [width, setWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
   const paperWidth = (PAGE_SIZES[theme.pageSize] ?? PAGE_SIZES.a4).width;
-  const fit = Math.min(1, Math.max(1, width - 24) / paperWidth);
+  const fit = Math.min(1, Math.max(1, width - 40) / paperWidth);
   const scale = fit * zoom;
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -82,24 +81,25 @@ function MobilePreview({ content, theme, templateId }: { content: ResumeContent;
   }, []);
 
   return (
-    <div className="flex-1 min-h-0 overflow-hidden bg-zinc-100 relative flex flex-col">
+    <div className="flex-1 min-h-0 overflow-hidden workspace-canvas relative flex flex-col">
       {/* Zoom Controls */}
-      <div className="sticky top-0 z-10 bg-white border-b border-zinc-200 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="shrink-0 z-10 bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 mr-2"><Eye className="h-4 w-4 text-brand" /> Live preview</span>
           <button
             onClick={handleZoomOut}
-            className="min-h-11 min-w-11 rounded-lg flex items-center justify-center disabled:opacity-40 hover:bg-zinc-100 transition-colors"
+            className="min-h-10 min-w-10 rounded-lg flex items-center justify-center disabled:opacity-40 hover:bg-zinc-100 transition-colors"
             disabled={zoom <= 1}
             aria-label="Zoom out"
           >
             <ZoomOut className="h-5 w-5 text-zinc-700" />
           </button>
-          <span className="text-sm font-medium text-zinc-700 min-w-[60px] text-center">
+          <span className="text-sm font-medium text-zinc-700 min-w-[44px] text-center">
             {width ? Math.round(scale * 100) + "%" : "..." }
           </span>
           <button
             onClick={handleZoomIn}
-            className="min-h-11 min-w-11 rounded-lg flex items-center justify-center disabled:opacity-40 hover:bg-zinc-100 transition-colors"
+            className="min-h-10 min-w-10 rounded-lg flex items-center justify-center disabled:opacity-40 hover:bg-zinc-100 transition-colors"
             disabled={zoom >= 4}
             aria-label="Zoom in"
           >
@@ -111,12 +111,12 @@ function MobilePreview({ content, theme, templateId }: { content: ResumeContent;
           className="flex min-h-11 items-center gap-2 px-3 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors"
         >
           <Maximize2 className="h-4 w-4" />
-          Fit to width
+          Fit
         </button>
       </div>
 
       {/* Preview Container */}
-      <div ref={containerRef} className="min-h-0 flex-1 overflow-auto overscroll-contain [touch-action:pan-x_pan-y]">
+      <div ref={containerRef} className="min-h-0 flex-1 overflow-auto overscroll-contain [touch-action:pan-x_pan-y] pt-3">
         {width > 0 && <ResumePreview content={content} theme={theme} templateId={templateId} previewScale={scale} />}
       </div>
     </div>
@@ -130,346 +130,74 @@ function subscribeToDesktop(change: () => void) {
   return () => media.removeEventListener("change", change);
 }
 
-type ResumeEditorProps = {
-  resume: Resume;
-  userPlan: "free" | "pro";
-  onContentChange?: (content: ResumeContent) => void;
-  currentContent?: ResumeContent;
-};
-
-export function ResumeEditor({ resume, userPlan, onContentChange, currentContent: initialCurrentContent }: ResumeEditorProps) {
-  const [content, setContent] = useState<ResumeContent>(resume.content as ResumeContent);
-  const [theme, setTheme] = useState<Theme>(resume.theme as Theme);
-  const [templateId, setTemplateId] = useState<string>(resume.templateId);
-  const [isSaving, setIsSaving] = useState(false);
-  const [lastSaved, setLastSaved] = useState<Date | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const desktop = useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
+export function ResumeEditor({ resume, userPlan }: { resume: Resume; userPlan: "free" | "pro" }) {
+  const router = useRouter();
+  const [content, setContent] = useState(resume.content as ResumeContent);
+  const [theme, setTheme] = useState(resume.theme as Theme);
+  const [templateId, setTemplateId] = useState(resume.templateId);
+  const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(450); // Initial width in pixels
-  const [isResizing, setIsResizing] = useState(false);
-
-  // Mobile view state: 'edit' or 'preview'
-  const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
-
+  const [sidebarWidth, setSidebarWidth] = useState(465);
+  const desktop = useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const sidebarRef = useRef<HTMLElement>(null);
-  const startXRef = useRef<number>(0);
-  const startWidthRef = useRef<number>(0);
-
-  // Debounce content changes for autosave
-  const debouncedContent = useDebounce(content, 800);
-  const debouncedTheme = useDebounce(theme, 800);
-  const debouncedTemplateId = useDebounce(templateId, 800);
-
-  // Autosave effect for content
+  const drag = useRef<{ x: number; width: number } | null>(null);
+  const { dirty, saving, error, save } = useResumeAutosave(resume.id, { content, theme, templateId });
+  const updateContent = useCallback((updates: Partial<ResumeContent>) => setContent(prev => ({ ...prev, ...updates })), []);
+  const updateTheme = useCallback((updates: Partial<Theme>) => setTheme(prev => ({ ...prev, ...updates })), []);
+  const safeSave = useCallback(() => { void save().catch(() => undefined); }, [save]);
   useEffect(() => {
-    const saveContent = async () => {
-      if (!debouncedContent) return;
-
-      setIsSaving(true);
-      setError(null);
-
-      try {
-        const validated = ResumeContentSchema.parse(debouncedContent);
-        const result = await updateResumeContent(resume.id, validated);
-
-        if (result.error) {
-          setError(result.error);
-        } else {
-          setLastSaved(new Date());
-          setTimeout(() => setLastSaved(null), 3000);
-        }
-      } catch (_err) {
-        setError("Invalid resume data");
-      } finally {
-        setIsSaving(false);
-      }
+    const keydown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); safeSave(); }
     };
-
-    saveContent();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedContent, resume.id]);
-
-  // Autosave effect for theme and template
-  useEffect(() => {
-    const saveTemplate = async () => {
-      if (!debouncedTheme || !debouncedTemplateId) return;
-
-      try {
-        const validatedTheme = ThemeSchema.parse(debouncedTheme);
-        await updateResumeTemplate(resume.id, debouncedTemplateId, validatedTheme);
-      } catch (_err) {
-        // Silent fail for theme updates
-      }
-    };
-
-    saveTemplate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedTheme, debouncedTemplateId, resume.id]);
-
-  const updateContent = useCallback((updates: Partial<ResumeContent>) => {
-    setContent((prev) => ({ ...prev, ...updates }));
-  }, []);
-
-  // Notify parent of content changes as a side effect
-  useEffect(() => {
-    if (onContentChange) {
-      onContentChange(content);
-    }
-  }, [content, onContentChange]);
-
-  const updateTheme = useCallback((updates: Partial<Theme>) => {
-    setTheme((prev) => ({ ...prev, ...updates }));
-  }, []);
-
-  // Save current state immediately before export so changes (like paper size) are captured
-  const handleBeforeExport = useCallback(async () => {
-    try {
-      const validatedTheme = ThemeSchema.parse(theme);
-      await updateResumeTemplate(resume.id, templateId, validatedTheme);
-    } catch (_err) {
-      // Ignore validation errors
-    }
-    try {
-      const validatedContent = ResumeContentSchema.parse(content);
-      await updateResumeContent(resume.id, validatedContent);
-    } catch (_err) {
-      // Ignore validation errors
-    }
-  }, [content, theme, templateId, resume.id]);
-
-  // Resizable panel handlers - optimized version
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsResizing(true);
-    startXRef.current = e.clientX;
-    startWidthRef.current = sidebarWidth;
-  }, [sidebarWidth]);
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizing || !containerRef.current || !sidebarRef.current) return;
-
-      // Calculate the new width based on mouse movement
-      const deltaX = e.clientX - startXRef.current;
-      const newWidth = startWidthRef.current + deltaX;
-
-      // Set min and max width constraints
-      const containerRect = containerRef.current.getBoundingClientRect();
-      const minWidth = 300;
-      const maxWidth = containerRect.width - 400;
-
-      // Clamp the width
-      const clampedWidth = Math.max(minWidth, Math.min(newWidth, maxWidth));
-
-      // Apply width directly to the sidebar element for smooth dragging
-      sidebarRef.current.style.setProperty('--sidebar-width', `${clampedWidth}px`);
-    };
-
-    const handleMouseUp = () => {
-      if (isResizing && sidebarRef.current) {
-        // Update state with final width on mouse up
-        const finalWidth = parseInt(sidebarRef.current.style.getPropertyValue('--sidebar-width'));
-        setSidebarWidth(finalWidth);
-      }
-      setIsResizing(false);
-    };
-
-    if (isResizing) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      document.body.style.cursor = 'col-resize';
-      document.body.style.userSelect = 'none';
-    }
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-    };
-  }, [isResizing]);
-
-  return (
-    <div className="flex h-dvh min-h-0 flex-col bg-zinc-50">
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-50 flex items-center justify-between border-b border-zinc-200 bg-white px-3 sm:px-6 py-3 sm:py-4 shadow-sm">
-        <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
-          <Link
-            href="/dashboard"
-            aria-label="Back to dashboard"
-            className="inline-flex min-h-11 min-w-11 justify-center items-center gap-1 sm:gap-2 rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-          >
-            <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">Back</span>
-          </Link>
-
-          <div className="h-4 sm:h-6 w-px bg-zinc-300 hidden xs:block" />
-
-          <h1 className="text-sm sm:text-lg font-semibold text-zinc-900 truncate min-w-0">
-            {resume.title}
-          </h1>
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, [safeSave]);
+  const goBack = async () => {
+    try { await save(); router.push("/dashboard"); }
+    catch { if (window.confirm("Your latest changes could not be saved. Leave without saving?")) router.push("/dashboard"); }
+  };
+  const clampWidth = (value: number) => Math.max(340, Math.min(value, (containerRef.current?.clientWidth ?? 1280) - 380));
+  const status = saving ? "Saving…" : error ? "Save failed" : dirty ? "Unsaved changes" : "All changes saved";
+  return <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[#f5f7fb] text-slate-900">
+    <header className="relative z-40 shrink-0 border-b border-slate-200 bg-white">
+      <div className="flex min-h-[68px] items-center justify-between gap-2 px-3 sm:px-5 lg:px-7 py-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+          <button type="button" onClick={goBack} className="app-icon border border-slate-200" aria-label="Save and return to dashboard" title="Back to resumes"><ArrowLeft className="h-5 w-5" /></button>
+          <div className="min-w-0">
+            <p className="hidden text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500 sm:block">Resume workspace</p>
+            <h1 className="truncate text-sm font-semibold sm:text-lg" title={resume.title}>{resume.title}</h1>
+          </div>
         </div>
-
-        <div className="flex items-center gap-1 sm:gap-4">
-          {/* Save Status - Desktop Only */}
-          <div className="hidden lg:flex items-center gap-2 text-sm">
-            {isSaving && (
-              <span className="flex items-center gap-2 text-zinc-600">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Saving...
-              </span>
-            )}
-            {lastSaved && !isSaving && (
-              <span className="flex items-center gap-2 text-emerald-600">
-                <Check className="h-4 w-4" />
-                Saved
-              </span>
-            )}
-            {error && (
-              <span className="flex items-center gap-2 text-red-600">
-                <AlertCircle className="h-4 w-4" />
-                {error}
-              </span>
-            )}
-          </div>
-
-          {/* AI Analyzer - Hidden on small mobile */}
-          <div className="hidden sm:block">
-            <AIResumeAnalyzer content={content} />
-          </div>
-
-          {/* Export Button */}
-          <ExportButton resumeId={resume.id} onBeforeExport={handleBeforeExport} />
-
-          {/* Toggle Sidebar Button - Desktop Only */}
-          <button
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="hidden lg:flex rounded-lg p-2 text-zinc-700 hover:bg-zinc-100 transition-colors"
-            title={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
-          >
-            {sidebarCollapsed ? <PanelLeft className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
-          </button>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <span role="status" className={`hidden xl:flex items-center gap-1.5 text-xs ${error ? "text-red-700" : dirty || saving ? "text-slate-500" : "text-emerald-700"}`}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : error ? <AlertCircle className="h-4 w-4" /> : <Check className="h-4 w-4" />}{status}
+          </span>
+          <button type="button" onClick={safeSave} disabled={saving || !dirty} className="app-button hidden sm:inline-flex" title="Save now (Ctrl/Cmd+S)">Save</button>
+          {userPlan === "pro" && <div className="hidden md:block"><AIResumeAnalyzer content={content} /></div>}
+          <ExportButton resumeId={resume.id} onBeforeExport={save} />
+          <button type="button" onClick={() => setSidebarCollapsed(v => !v)} aria-label={sidebarCollapsed ? "Show editor" : "Hide editor"} title={sidebarCollapsed ? "Show editor" : "Hide editor"} className="app-icon hidden lg:inline-flex">{sidebarCollapsed ? <PanelLeft className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}</button>
         </div>
-      </header>
-
-      {/* Save Status - Mobile (below header) */}
-      <div role="status" className="lg:hidden empty:hidden px-3 py-2 bg-zinc-50 border-b border-zinc-100 text-xs">
-        {isSaving && (
-          <span className="flex items-center gap-2 text-zinc-600">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            Saving...
-          </span>
-        )}
-        {lastSaved && !isSaving && (
-          <span className="flex items-center gap-2 text-emerald-600">
-            <Check className="h-3 w-3" />
-            Saved just now
-          </span>
-        )}
-        {error && (
-          <span className="flex items-center gap-2 text-red-600">
-            <AlertCircle className="h-3 w-3" />
-            {error}
-          </span>
-        )}
       </div>
-
-      {/* Main Content Area */}
-      <div ref={containerRef} className="flex flex-1 overflow-hidden relative">
-        {/* Left: Editor Sidebar - Desktop */}
-        <aside
-          ref={sidebarRef}
-          style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
-          className={`${
-            sidebarCollapsed ? 'lg:hidden' : 'lg:block'
-          } ${mobileView === 'edit' ? 'block' : 'hidden'} w-full lg:w-[var(--sidebar-width)] overflow-hidden bg-white flex-shrink-0`}
-        >
-          <div className="h-full overflow-y-auto">
-            <EditorSidebar
-              content={content}
-              theme={theme}
-              templateId={templateId}
-              resumeId={resume.id}
-              userId={resume.userId}
-              userPlan={userPlan}
-              onUpdateContent={updateContent}
-              onUpdateTheme={updateTheme}
-              onUpdateTemplate={setTemplateId}
-              isSaving={isSaving}
-              lastSaved={lastSaved}
-              error={error}
-            />
-          </div>
-        </aside>
-
-        {/* Resizable Divider - Desktop Only */}
-        {!sidebarCollapsed && (
-          <div
-            onMouseDown={handleMouseDown}
-            className="group relative w-1 cursor-col-resize bg-zinc-200 hover:bg-zinc-400 transition-colors items-center justify-center flex-shrink-0 hidden lg:flex"
-          >
-            <div className="absolute inset-y-0 -left-1 -right-1 flex items-center justify-center">
-              <div className="rounded-full bg-zinc-300 p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm">
-                <GripVertical className="h-4 w-4 text-zinc-600" />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {!desktop && mobileView === "preview" && (
-          <MobilePreview content={content} theme={theme} templateId={templateId} />
-        )}
-
-        {/* Right: Preview Panel - Desktop Only */}
-        {desktop && <main className="hidden lg:block flex-1 overflow-hidden bg-zinc-100 min-w-0">
-          <div className="flex h-full flex-col">
-            {/* Preview Header */}
-            <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                <Eye className="h-4 w-4" />
-                Preview
-              </div>
-              <div className="text-xs text-zinc-500">
-                Live preview • Updates automatically
-              </div>
-            </div>
-
-            {/* Preview Content */}
-            <div className="flex-1 overflow-y-auto p-8">
-              <ResumePreview content={content} theme={theme} templateId={templateId} />
-            </div>
-          </div>
-        </main>}
+      <div role="status" className={`flex items-center gap-2 border-t border-slate-100 px-4 py-1.5 text-xs ${error ? "bg-red-50 text-red-700" : "text-slate-500 xl:hidden"}`}>
+        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin"/> : error ? <AlertCircle className="h-3.5 w-3.5"/> : <Check className="h-3.5 w-3.5"/>}{error || status}
+        {dirty && !saving && <button type="button" onClick={safeSave} className="ml-auto font-semibold text-brand underline">{error ? "Retry" : "Save now"}</button>}
       </div>
-      {/* Mobile view navigation */}
-      <div className="lg:hidden shrink-0 pb-[env(safe-area-inset-bottom)] flex border-t border-zinc-200 bg-white shadow-lg z-50">
-        <button
-          aria-pressed={mobileView === 'edit'}
-          onClick={() => setMobileView('edit')}
-          className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-medium transition-colors ${
-            mobileView === 'edit'
-              ? 'text-zinc-900 border-t-2 border-zinc-900'
-              : 'text-zinc-600 hover:text-zinc-900'
-          }`}
-        >
-          <Edit3 className="h-5 w-5" />
-          Edit
-        </button>
-        <button
-          aria-pressed={mobileView === 'preview'}
-          onClick={() => setMobileView('preview')}
-          className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-medium transition-colors ${
-            mobileView === 'preview'
-              ? 'text-zinc-900 border-t-2 border-zinc-900'
-              : 'text-zinc-600 hover:text-zinc-900'
-          }`}
-        >
-          <Eye className="h-5 w-5" />
-          Preview
-        </button>
-      </div>
+    </header>
+    <div ref={containerRef} className="flex min-h-0 flex-1 overflow-hidden">
+      <aside className={`${desktop ? sidebarCollapsed ? "hidden" : "flex" : mobileView === "edit" ? "flex" : "hidden"} min-h-0 shrink-0 flex-col bg-white w-full`} style={desktop ? { width: sidebarWidth, maxWidth: "calc(100% - 380px)" } : undefined}>
+        <EditorSidebar content={content} theme={theme} templateId={templateId} resumeId={resume.id} userId={resume.userId} userPlan={userPlan} onUpdateContent={updateContent} onUpdateTheme={updateTheme} onUpdateTemplate={setTemplateId} />
+      </aside>
+      {desktop && !sidebarCollapsed && <div role="separator" aria-label="Resize editor" aria-orientation="vertical" aria-valuemin={340} aria-valuemax={Math.max(340, (containerRef.current?.clientWidth ?? 1280) - 380)} aria-valuenow={sidebarWidth} tabIndex={0}
+        onPointerDown={e => { drag.current = { x: e.clientX, width: sidebarWidth }; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={e => { if (drag.current) setSidebarWidth(clampWidth(drag.current.width + e.clientX - drag.current.x)); }}
+        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+        onKeyDown={e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setSidebarWidth(w => clampWidth(w + (e.key === "ArrowRight" ? 24 : -24))); } }}
+        className="group flex w-2 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-slate-200 bg-slate-100 hover:bg-brand-soft"><GripVertical className="h-4 w-3 text-slate-400 group-hover:text-brand" /></div>}
+      {(desktop || mobileView === "preview") && <main className="flex min-h-0 min-w-0 flex-1 flex-col"><LivePreview content={content} theme={theme} templateId={templateId} /></main>}
     </div>
-  );
+    <nav aria-label="Editor view" className="grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden">
+      <button aria-pressed={mobileView === "edit"} className={`app-button ${mobileView === "edit" ? "app-primary" : ""}`} onClick={() => setMobileView("edit")}><Edit3 className="h-4 w-4"/> Edit resume</button>
+      <button aria-pressed={mobileView === "preview"} className={`app-button ${mobileView === "preview" ? "app-primary" : ""}`} onClick={() => setMobileView("preview")}><Eye className="h-4 w-4"/> Preview</button>
+    </nav>
+  </div>;
 }

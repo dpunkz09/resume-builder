@@ -1,3 +1,4 @@
+import { SectionEntries } from "./section-entries";
 import { ResumeContent, Theme } from "@/types";
 import Image from "next/image";
 
@@ -272,6 +273,8 @@ export function WhiteClean({ content, theme }: WhiteCleanProps) {
                       )}
                     </div>
                   ))}
+
+                {(section.type === "projects" || section.type === "custom") && <SectionEntries section={section} />}
 
                 {section.type === "references" &&
                   section.items.map((item, idx) => (

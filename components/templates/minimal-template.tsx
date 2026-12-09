@@ -1,3 +1,4 @@
+import { safeExternalUrl } from "@/lib/resume-draft";
 import { ResumeContent, Theme } from "@/types";
 import Image from "next/image";
 
@@ -248,7 +249,7 @@ export function MinimalTemplate({ content, theme }: MinimalTemplateProps) {
                       </div>
                       {item.url && (
                         <a 
-                          href={item.url}
+                          href={safeExternalUrl(item.url)}
                           className="text-xs hover:underline block mt-0.5" 
                           style={{ color: theme.color }}
                         >

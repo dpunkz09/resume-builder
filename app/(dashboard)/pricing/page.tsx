@@ -36,17 +36,17 @@ export default async function PricingPage() {
     .where(eq(subscriptions.userId, session.user.id))
     .limit(1);
 
-  const currentPlan = subscription?.plan || "free";
+  const currentPlan = subscription?.plan === "pro" && subscription.status === "active" ? "pro" : "free";
   const userPlan = await getUserPlan(session.user.id);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-zinc-900 antialiased">
+    <div className="flex min-h-screen flex-col bg-[#f5f7fb] text-slate-900 antialiased">
       <DashboardHeader userName={session.user.name || session.user.email} userPlan={userPlan} />
       
-      <main className="mx-auto flex-1 w-full max-w-6xl px-6 py-20 sm:py-28">
+      <main className="mx-auto flex-1 w-full max-w-6xl px-6 py-10 sm:py-16">
         <div className="flex flex-col gap-14">
           <div className="max-w-xl">
-            <h1 className="text-4xl font-semibold tracking-tight text-zinc-900 sm:text-6xl">
+            <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
               Choose your plan
             </h1>
             <p className="mt-4 text-lg leading-relaxed text-zinc-600">

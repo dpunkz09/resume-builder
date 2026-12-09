@@ -75,7 +75,7 @@ export default async function EditResumePage({ params }: PageProps) {
     .where(eq(subscriptions.userId, session.user.id))
     .limit(1);
 
-  const userPlan = subscription?.plan || "free";
+  const userPlan = subscription?.plan === "pro" && subscription.status === "active" ? "pro" : "free";
 
-  return <ResumeEditorWithAnalyzer resume={resume} userPlan={userPlan as "free" | "pro"} />;
+  return <ResumeEditorWithAnalyzer resume={resume} userPlan={userPlan} />;
 }

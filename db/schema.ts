@@ -141,6 +141,7 @@ export const resumes = pgTable(
             | "projects"
             | "certifications"
             | "languages"
+            | "references"
             | "custom";
           title: string;
           visible: boolean;

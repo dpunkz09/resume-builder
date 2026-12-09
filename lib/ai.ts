@@ -32,7 +32,7 @@ export async function checkAIAccess(
       .where(eq(subscriptions.userId, userId))
       .limit(1);
 
-    if (!subscription || subscription.plan === "free") {
+    if (!subscription || subscription.plan !== "pro" || subscription.status !== "active") {
       return {
         allowed: false,
         reason: "AI features are only available on Pro plan. Upgrade to unlock AI-powered suggestions.",
@@ -111,7 +111,7 @@ export async function rewriteBullet(
       return { success: false, error: accessCheck.reason };
     }
 
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+    const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-3-flash-preview" });
 
     const prompt = `You are a professional resume writer. Rewrite the following achievement bullet point to be more impactful and quantifiable.
 
@@ -120,7 +120,7 @@ Original: "${bulletPoint}"
 Requirements:
 - Use strong action verbs
 - Focus on results and achievements
-- Be specific and quantifiable where possible
+- Use existing specific or quantified facts only. Never invent numbers, achievements, tools, or qualifications.
 - Keep it concise (one sentence)
 - Do NOT add placeholders like [X%] or [number]
 - Make it sound professional but authentic
@@ -173,7 +173,7 @@ export async function generateSummary(
       return { success: false, error: accessCheck.reason };
     }
 
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+    const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-3-flash-preview" });
 
     const prompt = `You are a professional resume writer. Write a compelling professional summary (2-3 sentences, maximum 80 words) based on the candidate's information below.
 
@@ -186,7 +186,7 @@ CRITICAL REQUIREMENTS:
 2. Start directly with adjectives or action words (e.g., "Experienced developer..." not "I am an experienced developer...")
 3. Write ONLY the professional summary paragraph
 4. Do NOT include: options, variations, instructions, tips, headings, or placeholders
-5. Be specific, quantifiable, and impactful
+5. Be specific and impactful, using only provided facts. Never invent metrics, dates, credentials or achievements.
 6. Use active voice and strong descriptive words
 
 GOOD EXAMPLE:
@@ -238,7 +238,7 @@ export async function tailorToJob(
       return { success: false, error: accessCheck.reason };
     }
 
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+    const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-3-flash-preview" });
 
     const prompt = `You are a professional resume consultant. Analyze the job description and suggest how to tailor the following content to better match the role.
 
@@ -254,7 +254,7 @@ Provide specific, actionable suggestions on:
 3. Experience points to strengthen
 4. What to add or remove
 
-Keep suggestions concise and specific.`;
+Keep suggestions concise and specific. Never suggest claiming qualifications or experience the candidate does not have.`;
 
     const result = await model.generateContent(prompt);
     const response = result.response;
@@ -293,7 +293,7 @@ export async function getAIUsageStats(userId: string): Promise<{
       .where(eq(subscriptions.userId, userId))
       .limit(1);
 
-    const plan = subscription?.plan || "free";
+    const plan = subscription?.plan === "pro" && subscription.status === "active" ? "pro" : "free";
     const limit = RATE_LIMITS[plan as keyof typeof RATE_LIMITS] || 0;
 
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -339,10 +339,16 @@ export async function analyzeResume(
       return { success: false, error: accessCheck.reason };
     }
 
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+    const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-3-flash-preview" });
 
     // Prepare resume data for analysis
-    const resumeText = JSON.stringify(content, null, 2);
+    // Avoid sending profile photos and unnecessary direct contact details.
+    const basics = content.basics || {};
+    const resumeText = JSON.stringify({
+      basics: { headline: basics.headline, hasContactEmail: Boolean(basics.email), hasContactPhone: Boolean(basics.phone), hasName: Boolean(basics.fullName) },
+      summary: content.summary,
+      sections: (content.sections || []).filter((section: { type: string; visible: boolean }) => section.visible && section.type !== "references"),
+    }, null, 2);
 
     const prompt = `You are an expert resume consultant and career advisor. Analyze the following resume and provide actionable feedback to improve it.
 
@@ -375,7 +381,7 @@ Provide a comprehensive analysis covering:
    - Industry-specific terms to add
    - Potential red flags for ATS systems
 
-Keep the tone professional, encouraging, and actionable. Be specific with examples. Format your response with clear headings and bullet points.`;
+Keep the tone professional, encouraging, and actionable. Be specific with examples. Do not invent facts or metrics. Format your response with clear headings and bullet points.`;
 
     const result = await model.generateContent(prompt);
     const response = result.response;

@@ -1,59 +1,10 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
+node_modules/
+.next/
+out/
 .env
-
-# vercel
-.vercel
-
-# typescript
+.env.*
+!.env.example
 *.tsbuildinfo
-next-env.d.ts
-
-PHASE_1_COMPLETE.md
-PHASE_2_COMPLETE.md
-PHASE_3_COMPLETE.md
-PHASE_4_COMPLETE.md
-PHASE_5_COMPLETE.md
-TESTING_PHASE_1.md
-TESTING_PHASE_2.md
-TESTING_PHASE_3.md
-TESTING_PHASE_4.md
-TESTING_PHASE_5.md
-TESTING_PHASE_6.md
-STRIPE_WEBHOOK_SETUP.md
-PHASE_COMPLETION.md
-DESIGN.md
-DEPLOYMENT_CHECKLIST.md
-AGENTS.md
-DECISIONS.md
+playwright-report/
+test-results/
+coverage/

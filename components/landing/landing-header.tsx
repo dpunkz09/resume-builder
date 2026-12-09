@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu, X, FileText } from "lucide-react";
 import { BRAND } from "./brand";
 
 const NAV_LINKS = [
@@ -23,9 +23,9 @@ export function LandingHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link
           href="/"
-          className={`rounded-md text-lg font-semibold tracking-tight text-zinc-900 ${focusRing}`}
+          className={`rounded-md flex items-center gap-2 text-base font-semibold tracking-tight text-slate-900 ${focusRing}`}
         >
-          {BRAND.name}
+          <span className="rounded-lg bg-brand p-2 text-white"><FileText className="h-4 w-4"/></span><span>{BRAND.shortName}<span className="hidden sm:inline text-slate-500 font-medium"> Resume</span></span>
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
@@ -48,8 +48,8 @@ export function LandingHeader() {
             Log in
           </Link>
           <Link
-            href="/login"
-            className={`rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 ${focusRing}`}
+            href="/signup"
+            className={`app-button app-primary ${focusRing}`}
           >
             Build for free
           </Link>
@@ -88,8 +88,8 @@ export function LandingHeader() {
                 Log in
               </Link>
               <Link
-                href="/login"
-                className="rounded-lg bg-zinc-900 px-4 py-3 text-center text-base font-medium text-white"
+                href="/signup"
+                className="app-button app-primary"
               >
                 Build for free
               </Link>

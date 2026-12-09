@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 
 type ExportButtonProps = {
   resumeId: string;
@@ -22,7 +22,7 @@ export function ExportButton({ resumeId, onBeforeExport }: ExportButtonProps) {
       }
 
       const endpoint = `/api/resumes/${resumeId}/export`;
-      const response = await fetch(endpoint);
+      const response = await fetch(endpoint, { cache: "no-store" });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Export failed' }));
@@ -51,7 +51,7 @@ export function ExportButton({ resumeId, onBeforeExport }: ExportButtonProps) {
       a.download = filename;
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       document.body.removeChild(a);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to export PDF. Please try again.";
@@ -67,23 +67,23 @@ export function ExportButton({ resumeId, onBeforeExport }: ExportButtonProps) {
       <button
         onClick={handleExport}
         disabled={isExporting}
-        className="flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+        className="app-button app-primary whitespace-nowrap"
       >
         {isExporting ? (
           <>
-            <FileText className="h-4 w-4 animate-pulse" />
+            <Loader2 className="h-4 w-4 animate-spin" />
             Exporting...
           </>
         ) : (
           <>
-            <FileText className="h-4 w-4" />
+            <Download className="h-4 w-4" />
             Export PDF
           </>
         )}
       </button>
 
       {error && (
-        <div className="absolute right-0 top-full mt-2 w-64 max-w-[90vw] p-3 bg-red-50 border border-red-200 rounded-lg shadow-sm">
+        <div role="alert" className="absolute z-50 right-0 top-full mt-2 w-64 max-w-[90vw] p-3 bg-red-50 border border-red-200 rounded-lg shadow-sm">
           <p className="text-sm text-red-800 leading-relaxed">{error}</p>
         </div>
       )}
